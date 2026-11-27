@@ -11,7 +11,7 @@ import { lintDoc } from './lint/ste.js';
 import { esc } from './svg/text.js';
 import { scaleSvgBoxes } from './svg/shapes.js';
 import { SCALE } from './themes/type-scale.js';
-import { VERSION, RUNTIME_JS, TABLE_JS, DELTA_JS, UPDATE_JS, CLOSE_AFTER_JS, CANVAS_JS } from './assets.js';
+import { VERSION, RUNTIME_JS, TABLE_JS, DELTA_JS, CODE_FOLD_JS, UPDATE_JS, CLOSE_AFTER_JS, CANVAS_JS } from './assets.js';
 import { rootTag, rootCarrierAttrs, sourceTag } from './page.js';
 import { resolveLanguage } from './language.js';
 import { inlineImages, remoteImages, ImageError, IMAGE_EXAMPLE } from './images.js';
@@ -229,10 +229,11 @@ function renderFence(block, ctx) {
   }
 }
 
-// A fence that is not a component is code. In a video the block has no copy button.
+// A fence that is not a component is code. In a video the block has no copy button and keeps no fold: its code is a step of the
+// scene, and a closed block would stay hidden through it.
 function codeBlock(block, ctx) {
   try {
-    const { html, file, warnings } = renderCode(block, { ...ctx.code, ui: ctx.ui, copy: !ctx.video });
+    const { html, file, warnings } = renderCode(block, { ...ctx.code, ui: ctx.ui, copy: !ctx.video, video: ctx.video });
     if (file && ctx.stats.code) ctx.stats.code.push(file);
     if (ctx.stats.codeWarnings) ctx.stats.codeWarnings.push(...warnings.map((w) => ({ line: block.line, ...w })));
     return html;
@@ -354,9 +355,10 @@ function shell({ meta, language, body, source, embedded, update, closeAfter, col
   const pick = (name, label, values, current) => `<label class="am-pick">${esc(label)}<select data-am="${name}">${values
     .map(([value, text]) => `<option value="${esc(value)}"${value === current ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
   const root = { lang: language.htmlLang, dir: language.dir, theme: meta.theme, mode: meta.mode, style: meta.style, scale, measure: meta.width, collapse: meta.collapse, cols: meta.cols };
-  // The one inline script, as the browser reads it: the policy pins a hash of exactly this text.
+  // The one inline script, as the browser reads it: the policy pins a hash of exactly this text. The code fold script is
+  // included only when a folded block is on the page, so an ordinary page gains no bytes.
   const interactiveTable = body.includes('<table data-am-table=');
-  const script = `\n${RUNTIME_JS}${meta.template === 'canvas' ? CANVAS_JS : ''}${interactiveTable ? TABLE_JS : ''}${hasDelta(body) ? DELTA_JS : ''}${update ? UPDATE_JS : ''}${closeAfter ? CLOSE_AFTER_JS : ''}`;
+  const script = `\n${RUNTIME_JS}${meta.template === 'canvas' ? CANVAS_JS : ''}${interactiveTable ? TABLE_JS : ''}${hasDelta(body) ? DELTA_JS : ''}${body.includes('am-code-fold') ? CODE_FOLD_JS : ''}${update ? UPDATE_JS : ''}${closeAfter ? CLOSE_AFTER_JS : ''}`;
   return `<!doctype html>
 ${rootTag(root)}
 <head>

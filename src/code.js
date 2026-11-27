@@ -1,5 +1,6 @@
 // Code blocks: any fence that is not a component. ```ts src=path lines=a-b reads real code from a file, so the model does not type it.
 // The page shows a header (title, or path:lines, and the language), optional line numbers, highlighted lines and a copy button.
+// ```ts fold folds the block behind its header (a native <details>): it starts closed, and fold open starts it open.
 // A ```diff fence is a diff block: the model pastes a unified diff and src/diff.js draws it (red and green lines, old and new numbers, a +N −N stat).
 // The page keeps the path and lines in data-am-src / data-am-lines; `am patch` reads the code back when the file has moved.
 
@@ -14,7 +15,7 @@ export const MAX_CODE_LINES = 200;
 // Longer than this, readers skim past the block; the render warns but still writes the page.
 export const LONG_CODE_LINES = 40;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
-const KEYS = new Set(['src', 'lines', 'hl', 'title', 'start']);
+const KEYS = new Set(['src', 'lines', 'hl', 'title', 'start', 'fold', 'open']);
 const DIFF_KEYS = new Set([...KEYS, 'file']);
 
 export const CODE_EXAMPLE = '```ts src=server/routes.ts lines=18-30 hl=22\n```';
@@ -67,8 +68,11 @@ export function parseCodeArgs(args, diff = false) {
   for (const [key, value] of Object.entries(attrs)) {
     if (value !== true && !keys.has(key)) throw new CodeError(`unknown code block setting "${key}"; use ${[...keys].join(', ')}`, 0, diff ? DIFF_EXAMPLE : CODE_EXAMPLE);
   }
+  // fold and open are bare flags: `fold` folds the block starting closed, `fold open` starts it open (the same shape as a tree's).
+  if (attrs.fold !== undefined && attrs.fold !== true) throw new CodeError('fold takes no value: write fold, or fold open to start the block open');
+  if (attrs.open !== undefined && attrs.fold !== true) throw new CodeError('open starts a folded block open: write fold open, or fold alone to start it closed');
   const text = (key) => (typeof attrs[key] === 'string' || typeof attrs[key] === 'number' ? String(attrs[key]) : undefined);
-  return { src: text('src'), lines: text('lines'), hl: text('hl'), title: text('title'), start: text('start'), file: text('file') };
+  return { src: text('src'), lines: text('lines'), hl: text('hl'), title: text('title'), start: text('start'), file: text('file'), fold: attrs.fold === true, open: attrs.open === true };
 }
 
 // The file under baseDir, or null when the path leaves it. Only the folder the agent works in is quoted, so a draft
@@ -133,15 +137,18 @@ export function readEmbeddedCode(html) {
   ]));
 }
 
-// block: { lang, args, text }. code: { baseDir, known } where relative src paths are read and the fallback for moved files.
+// block: { lang, args, text }. code: { baseDir, known, ui, copy, video } where relative src paths are read and the fallback for moved files;
+// a video leaves the fold out (a closed block would never open in a player).
 // Returns { html, file, warnings } where file names the embedded slice ("path:18-30"), or is null, and warnings are
-// [{ rule, message }] for a long block or a diff hunk that does not add up (the page is still written).
-export function renderCode({ lang, args, text }, { baseDir = process.cwd(), known = new Map(), ui = {}, copy = true } = {}) {
+// [{ rule, message }] for a long block, a fold in a video, or a diff hunk that does not add up (the page is still written).
+export function renderCode({ lang, args, text }, { baseDir = process.cwd(), known = new Map(), ui = {}, copy = true, video = false } = {}) {
   const isDiff = lang === 'diff';
   const opts = parseCodeArgs(args, isDiff);
   if (isDiff && opts.src) throw new CodeError('a diff block takes the diff you paste; src= is not supported for it yet, so paste the diff into the block', 0, DIFF_EXAMPLE);
   const range = opts.lines ? parseRange(opts.lines, 'lines') : null;
   if (range && !opts.src) throw new CodeError('lines= needs src=; for code you type, use start= to number the lines');
+  // In a video the fold is left out: a closed block would stay hidden through every step.
+  const fold = opts.fold && !video ? (opts.open ? 'open' : 'closed') : null;
   let body;
   let first = 1;
   if (opts.src) {
@@ -162,7 +169,8 @@ export function renderCode({ lang, args, text }, { baseDir = process.cwd(), know
 
   const copyButton = copy ? `<button class="am-code-copy" type="button" data-am="copy-code" data-done="${esc(ui.done ?? 'Copied ✓')}">${esc(ui.copyCode ?? 'Copy')}</button>` : '';
   const long = body.length > LONG_CODE_LINES ? [{ rule: 'code-length', message: `the block has ${body.length} lines; readers skim past long code. Pick the 10 to ${LONG_CODE_LINES} lines that make the point` }] : [];
-  if (isDiff) return renderDiff(text, opts, { copyButton, long });
+  if (opts.fold && video) long.push({ rule: 'code-fold-video', message: 'fold is left out in a video: a closed block would stay hidden through every step' });
+  if (isDiff) return renderDiff(text, opts, { copyButton, long, fold });
 
   const last = first + body.length - 1;
   const hl = opts.hl ? parseHighlight(opts.hl) : new Set();
@@ -178,13 +186,22 @@ export function renderCode({ lang, args, text }, { baseDir = process.cwd(), know
     return `<span class="am-ln${hl.has(n) ? ' am-ln--hl' : ''}"${numbered ? ` data-n="${n}"` : ''}>${esc(l)}</span>`;
   }).join('');
   const source = opts.src ? ` data-am-src="${esc(opts.src)}"${opts.lines ? ` data-am-lines="${esc(opts.lines)}"` : ''}` : '';
-  const head = `<figcaption class="am-code-head"><span class="am-code-title"${opts.title && where ? ` title="${esc(where)}"` : ''}>${esc(title)}</span>${shownLang ? `<span class="am-code-lang">${esc(shownLang)}</span>` : ''}${copyButton}</figcaption>`;
-  const html = `<figure class="am-codeblock"${source}>${head}<pre class="am-code${numbered ? ' am-code--num' : ''}"><code${shownLang ? ` data-lang="${esc(shownLang)}"` : ''}>${lines}</code></pre></figure>`;
+  const head = `<span class="am-code-title"${opts.title && where ? ` title="${esc(where)}"` : ''}>${esc(title)}</span>${shownLang ? `<span class="am-code-lang">${esc(shownLang)}</span>` : ''}${copyButton}`;
+  const pre = `<pre class="am-code${numbered ? ' am-code--num' : ''}"><code${shownLang ? ` data-lang="${esc(shownLang)}"` : ''}>${lines}</code></pre>`;
+  const html = `<figure class="am-codeblock"${source}>${codeFoldHtml(head, pre, fold)}</figure>`;
   return { html, file: where || null, warnings: long };
 }
 
+// A foldable block (```ts fold) keeps its header as the <summary> of a native <details>, so the browser opens and closes it
+// with no script. Without fold the header stays a <figcaption>, byte for byte the block it always was. `am patch` reads the
+// lines back either way: readEmbeddedCode scans the figure, and the <details> around the code changes nothing for it.
+function codeFoldHtml(head, pre, fold) {
+  if (!fold) return `<figcaption class="am-code-head">${head}</figcaption>${pre}`;
+  return `<details class="am-code-fold"${fold === 'open' ? ' open' : ''}><summary class="am-code-head">${head}</summary>${pre}</details>`;
+}
+
 // A diff block: the header shows file= (or the +++ path) with a +N −N stat; hl= counts new-side lines.
-function renderDiff(text, opts, { copyButton, long }) {
+function renderDiff(text, opts, { copyButton, long, fold }) {
   const diff = (() => {
     try { return parseDiff(text, opts.start ? parseRange(opts.start, 'start').from : undefined); } catch (err) {
       if (err instanceof DiffError) throw new CodeError(err.message, err.line, DIFF_EXAMPLE);
@@ -198,7 +215,8 @@ function renderDiff(text, opts, { copyButton, long }) {
   const file = opts.file ?? diff.title;
   const shownLang = extname(file).slice(1).toLowerCase() || 'diff';
   const stat = `<span class="am-code-stat"><span class="am-code-stat-add">+${diff.add}</span> <span class="am-code-stat-del">−${diff.del}</span></span>`;
-  const head = `<figcaption class="am-code-head"><span class="am-code-title"${opts.title && file ? ` title="${esc(file)}"` : ''}>${esc(opts.title ?? file)}</span>${stat}<span class="am-code-lang">${esc(shownLang)}</span>${copyButton}</figcaption>`;
-  const html = `<figure class="am-codeblock am-codeblock--diff">${head}<pre class="am-code am-code--diff${diff.numbered ? ' am-code--dnum' : ''}"><code data-lang="${esc(shownLang)}">${diffRowsHtml(diff, hl)}</code></pre></figure>`;
+  const head = `<span class="am-code-title"${opts.title && file ? ` title="${esc(file)}"` : ''}>${esc(opts.title ?? file)}</span>${stat}<span class="am-code-lang">${esc(shownLang)}</span>${copyButton}`;
+  const pre = `<pre class="am-code am-code--diff${diff.numbered ? ' am-code--dnum' : ''}"><code data-lang="${esc(shownLang)}">${diffRowsHtml(diff, hl)}</code></pre>`;
+  const html = `<figure class="am-codeblock am-codeblock--diff">${codeFoldHtml(head, pre, fold)}</figure>`;
   return { html, file: null, warnings: [...diff.warnings, ...long] };
 }

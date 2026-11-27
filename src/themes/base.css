@@ -322,6 +322,25 @@ body.am-has-reply-bar { padding-block-end: 72px; }
 .am-code-lang + .am-code-copy { margin-left: 0; }
 .am-code-copy:hover { border-color: var(--ink-3); color: var(--ink); }
 .am-code-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* A foldable code block (```ts fold, src/code.js) keeps its header as the <summary> of a native <details>: it opens and closes with
+   no script, printing opens every block (src/runtime/code-fold.js), and the caret turns the way a tree node's does. The copy
+   button sits in the summary; a click on it copies and does not fold (src/runtime/code-fold.js asks for that). */
+.am-code-fold > summary { list-style: none; cursor: pointer; }
+.am-code-fold > summary::-webkit-details-marker { display: none; }
+.am-code-fold > summary::before {
+  content: ""; flex: none; width: 6px; height: 6px;
+  border-inline-end: 1.5px solid var(--ink-2);
+  border-block-start: 1.5px solid var(--ink-2);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.am-code-fold[open] > summary::before { transform: rotate(135deg); }
+:where([dir="rtl"]) .am-code-fold > summary::before { transform: rotate(-45deg); }
+:where([dir="rtl"]) .am-code-fold[open] > summary::before { transform: rotate(-135deg); }
+.am-code-fold > summary:hover::before, .am-code-fold > summary:focus-visible::before { border-color: var(--ink); }
+.am-code-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
+/* A closed block ends at its header: the code's top edge went with the code. */
+.am-code-fold:not([open]) > summary { border-bottom: 1px solid var(--line-2); border-radius: var(--radius); }
 .am-code code { display: block; min-width: max-content; }
 .am-ln { display: block; padding: 0 14px; min-height: 1.5em; white-space: pre; }
 .am-ln--hl { background: var(--accent-bg); box-shadow: inset 3px 0 0 var(--accent); }
@@ -764,7 +783,7 @@ html[data-measure="full"] .am-doc { max-width: calc(100vw - 56px); }
 .am-colophon a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 @media print {
-  .am-toolbar, .am-diagram-expand, .am-lightbox, .am-code-copy, .am-toc, .am-comment-btn, .am-comment, .am-reply, .am-reply-bar, .am-btn--fold { display: none !important; }
+  .am-toolbar, .am-diagram-expand, .am-lightbox, .am-code-copy, .am-toc, .am-comment-btn, .am-comment, .am-reply, .am-reply-bar, .am-btn--fold, .am-code-fold > summary::before { display: none !important; }
   .am-btn--copy-image { display: none !important; }
   body { background: var(--paper); }
   .am-panel { break-inside: avoid; box-shadow: none; }
@@ -824,7 +843,7 @@ table.am-mark { background: none; }
 }
 .am-annot-float[hidden] { display: none; }
 @keyframes am-card-in { from { opacity: 0; transform: translateY(-3px) scale(.985); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .am-remark-pop, .am-annot-float { animation: none; } .am-tree-fold > summary::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .am-remark-pop, .am-annot-float { animation: none; } .am-tree-fold > summary::before, .am-code-fold > summary::before { transition: none; } }
 .am-remark-pop:focus-within, .am-annot-float:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-bg), 0 18px 44px -20px rgba(0, 0, 0, .4);

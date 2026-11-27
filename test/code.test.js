@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, renameSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { renderDoc, RenderError } from '../src/render.js';
-import { readEmbeddedCode, MAX_CODE_LINES } from '../src/code.js';
+import { renderCode, readEmbeddedCode, MAX_CODE_LINES } from '../src/code.js';
 import { readPage } from '../src/page.js';
 import { main } from '../src/cli.js';
 
@@ -124,6 +124,50 @@ test('code: errors name the line of the fence', () => {
 test('code: a fence written with ``` and settings only still counts as code, not as a language', () => {
   const { html } = render(draft('```src=src/app.ts lines=1'));
   assert.match(html, /data-am-src="src\/app.ts"/);
+});
+
+// ── fold ──
+test('code: fold folds the block behind its header, starting closed; fold open starts it open', () => {
+  const { html } = render(draft('```ts fold', 'const a = 1;'));
+  assert.match(html, /<figure class="am-codeblock"><details class="am-code-fold"><summary class="am-code-head">/, 'the header is the summary of a native details');
+  assert.match(html, /<summary class="am-code-head"><span class="am-code-title"><\/span><span class="am-code-lang">ts<\/span><button class="am-code-copy"/, 'the title, the language and the copy button sit on the folding header');
+  assert.match(html, /<\/summary><pre class="am-code"><code data-lang="ts">/, 'the code opens right after the header');
+  assert.doesNotMatch(html, /<figcaption/, 'a folded block has no figcaption');
+  assert.doesNotMatch(html, /<details class="am-code-fold" open/, 'fold alone starts the block closed');
+  const open = render(draft('```ts fold open', 'const a = 1;')).html;
+  assert.match(open, /<details class="am-code-fold" open>/, 'fold open starts the block open');
+});
+
+test('code: a diff block folds too, its stat and language on the folding header', () => {
+  const { html } = render(draft('```diff file=src/code.js fold', '@@ -1 +1 @@\n-a\n+b'));
+  assert.match(html, /<figure class="am-codeblock am-codeblock--diff"><details class="am-code-fold">/);
+  assert.match(html, /<summary class="am-code-head"><span class="am-code-title">src\/code\.js<\/span><span class="am-code-stat">/);
+  assert.doesNotMatch(html, /<figcaption/);
+});
+
+test('code: am patch reads a folded block back, fold or not', () => {
+  const { html } = render(draft('```ts src=src/app.ts lines=18-20 fold'));
+  const known = readEmbeddedCode(html);
+  assert.equal(known.size, 1, 'the details around the code hides nothing from readEmbeddedCode');
+  assert.equal(known.get('src/app.ts#18-20').length, 3);
+});
+
+test('code: a video leaves the fold out and says so', () => {
+  const { html, warnings } = renderCode({ lang: 'ts', args: 'fold open', text: 'const a = 1;' }, { video: true });
+  assert.doesNotMatch(html, /am-code-fold/);
+  assert.match(html, /<figcaption class="am-code-head">/, 'the video keeps the plain block');
+  assert.deepEqual(warnings.map((w) => w.rule), ['code-fold-video']);
+});
+
+test('code: open needs fold, and fold takes no value', () => {
+  for (const [fence, message] of [
+    ['```ts open', /open starts a folded block open: write fold open, or fold alone to start it closed/],
+    ['```ts fold=closed', /fold takes no value: write fold, or fold open to start the block open/],
+  ]) {
+    const err = errorOf(draft(fence, 'const a = 1;'));
+    assert.ok(err instanceof RenderError, `${fence}: ${err}`);
+    assert.match(err.message, message, fence);
+  }
 });
 
 function sink() {
