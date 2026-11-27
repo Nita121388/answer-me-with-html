@@ -66,14 +66,14 @@ test('tree list fold: a node with children is a closed <details>, a leaf stays <
 });
 
 test('tree fold: the tree carries the expander column class, so a triangle never sits on a connector line', () => {
-  assert.match(render('tree', FOLD_TREE, 'fold'), /<div class="am-tree am-tree--fold"/);
+  assert.match(render('tree', FOLD_TREE, 'fold'), /<div class="am-tree am-tree--dense am-tree--fold"/);
   assert.doesNotMatch(render('tree', FOLD_TREE, 'list'), /am-tree--fold/, 'a tree with no fold keeps every label where it was');
-  assert.doesNotMatch(render('tree', FOLD_TREE), /am-tree--fold/, 'the org chart keeps it too');
+  assert.doesNotMatch(render('tree', FOLD_TREE), /am-tree--fold/, 'a tree with no fold keeps every label where it was');
 });
 
 test('tree fold open: every foldable node starts open', () => {
   const html = render('tree', FOLD_TREE, 'fold open');
-  assert.equal((html.match(/<details class="am-tree-fold" open/g) || []).length, 1, 'components/ folds; runtime/ is a leaf here and the root is a box of its own');
+  assert.equal((html.match(/<details class="am-tree-fold" open/g) || []).length, 1, 'components/ folds; runtime/ is a leaf and the path head never folds');
 });
 
 test('tree fold: it implies the list, so an org-chart shape folds too', () => {
@@ -100,6 +100,61 @@ test('tree: no fold argument keeps the plain <li> markup', () => {
   const html = render('tree', FOLD_TREE, 'list');
   assert.doesNotMatch(html, /am-tree-fold/);
   assert.match(html, /<li[^>]*><span class="am-tree-label">components\/<\/span><span class="am-tree-sub">renders the tree<\/span><ul>/);
+});
+
+// ── tree: a path root ──
+// A root that ends in / or \ says where a listing lives; it draws as a path head over a dense list (docs/tree-proto.html V1).
+const PATH_TREE = `auto-test-lab/ | the repo root
+  .engine/ | the embedded engine
+    bin/engine.mjs | the one entry
+  work/
+    backlog/ | the task cards
+  out/ | reports only
+  AGENTS.md`;
+
+test('tree: a root whose label ends in / draws a path head over a dense list, not an org chart', () => {
+  const html = render('tree', PATH_TREE);
+  assert.match(html, /^<div class="am-tree am-tree--dense">/);
+  assert.match(html, /<div class="am-tree-path" data-key="auto-test-lab\/" data-step="0">/, 'the head carries the video step, like a root box');
+  assert.match(html, /<div class="am-tree-path"[^>]*>auto-test-lab\/<span class="am-tree-sub">the repo root<\/span><\/div>/, 'the note sits inline, on the head line');
+  assert.doesNotMatch(html, /am-tree-box--root|am-tree-cols/, 'no card and no columns: this is a listing');
+  assert.match(html, /<li data-key="bin\/engine\.mjs"[^>]*><span class="am-tree-label">bin\/engine\.mjs<\/span><span class="am-tree-sub">the one entry<\/span>/, 'the note is inline on every row too');
+  assert.match(html, /<li data-key="\.engine\/"[^>]*><span class="am-tree-label">\.engine\/<\/span><span class="am-tree-sub">the embedded engine<\/span><ul>/, 'a row keeps its children as a sub-list');
+});
+
+test('tree: a Windows path root (a label ending in a backslash) is a path root too', () => {
+  const html = render('tree', 'C:\\work\\\n  src/\n  docs/');
+  assert.match(html, /am-tree-path/);
+  assert.doesNotMatch(html, /am-tree-box--root|am-tree-cols/);
+});
+
+test('tree: fold keeps the path head and folds every node under it, as under a root box', () => {
+  const html = render('tree', PATH_TREE, 'fold');
+  assert.match(html, /^<div class="am-tree am-tree--dense am-tree--fold">/);
+  assert.match(html, /<div class="am-tree-path"[^>]*>auto-test-lab\/<span class="am-tree-sub">the repo root<\/span><\/div>/, 'the head stays: the path does not fold');
+  assert.match(html, /<details class="am-tree-fold" data-key="\.engine\/"[^>]*><summary><span class="am-tree-label">\.engine\/<\/span><span class="am-tree-sub">the embedded engine<\/span><\/summary>/, 'a row with children folds, its note on the folding line');
+  assert.match(html, /<li data-key="out\/"[^>]*><span class="am-tree-label">out\/<\/span><span class="am-tree-sub">reports only<\/span>/, 'a leaf row stays a plain li');
+  assert.doesNotMatch(html, /am-tree-root|am-tree-box--root/, 'no root box: the head is the path');
+});
+
+test('tree: the list argument keeps the solo root box for a path root', () => {
+  const html = render('tree', PATH_TREE, 'list');
+  assert.match(html, /am-tree-root--solo/);
+  assert.doesNotMatch(html, /am-tree-path|am-tree--dense/);
+});
+
+test('tree: a root that does not end in a separator keeps the org chart for 2 to 4 children', () => {
+  const html = render('tree', 'Repo\n  a\n  b');
+  assert.match(html, /am-tree-cols" style="--n: 2"/);
+  assert.doesNotMatch(html, /am-tree-path|am-tree--dense/);
+});
+
+test('tree: change markers mark the path head and its rows', () => {
+  const html = render('tree', '+ src/\n  a.js\n  b.js');
+  assert.match(html, /^<div class="am-tree am-tree--dense am-view-changes">/);
+  assert.match(html, /<div class="am-tree-path" data-key="src\/" data-step="0" data-delta="added">/, 'the head keeps the root marker');
+  assert.match(html, /<span class="am-delta-badge am-delta-badge--added" role="img" aria-label="added">\+<\/span>/, 'the badge shows on the head line');
+  assert.match(html, /<li data-key="a.js" data-step="1" data-delta="added"/, 'a row inherits the marker, as in a box tree');
 });
 
 // ── limits ──

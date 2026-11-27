@@ -502,8 +502,17 @@ body.am-has-reply-bar { padding-block-end: 72px; }
 .am-tree-fold > summary .am-tree-sub { margin-bottom: 0; }
 .am-tree-tag { font: var(--am-fs-label) var(--font-mono); color: var(--ink-3); margin-inline-end: 4px; }
 .am-tree code { font: var(--am-fs-small) var(--font-mono); }
-.am-tree-sub { display: block; font-size: var(--am-fs-fine); color: var(--ink-2); }
+/* A note sits on the node's own line: a block note pushed every node with a note onto a second line. */
+.am-tree-sub { display: inline; margin-inline-start: 8px; font-size: var(--am-fs-fine); color: var(--ink-2); }
 .am-tree-hi > .am-tree-label, .am-tree-fold.am-tree-hi > summary > .am-tree-label { color: var(--accent); font-weight: 600; }
+/* A path root (a root that ends in / or \, see src/components/tree.js) is a directory listing, not an organization: the head
+   is the path itself, and the rows below it keep one line each. */
+.am-tree-path { font: 600 var(--am-fs-text)/1.4 var(--font-mono); padding: 0 0 8px; }
+.am-tree-path .am-tree-sub { font-family: var(--font-sans); color: var(--ink-3); }
+.am-tree--dense .am-tree-list li { padding-block: 1px; }
+/* A dense list steps its connector lines back to hairlines, so many rows read as one quiet listing. */
+.am-tree--dense .am-tree-list li::before { border-top-color: var(--line-2); }
+.am-tree--dense .am-tree-list li::after { border-inline-start-color: var(--line-2); }
 
 /* ── Diagrams (flow / sequence) ───────────────── */
 .am-diagram { margin: 0; overflow-x: auto; text-align: center; }

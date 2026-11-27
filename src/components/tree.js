@@ -15,6 +15,7 @@ Root | subtitle
 \`\`\`
 - Indentation (spaces or tabs) sets the level; "label | note" adds a gray note.
 - One root with 2 to 4 children → org chart; more children or the list argument → indented list; several roots → side by side.
+- A single root whose label ends in a path separator (\`src/\`, \`C:\\work\\\`) draws as a path head over a dense list, not an org chart; a note sits inline on the head and on every row, and \`fold\` folds the rows under the head the same way.
 - Labels support inline Markdown, such as \`Section 1\` Words.
 - \`fold\` makes every node with children foldable: the reader clicks a node to open and close it, with no script, and its note stays on the folding line. Nodes start closed; \`fold open\` starts them open. Every level folds on its own, however deep the tree goes. \`fold\` implies the indented list (an org chart computes its lines up front). Print shows every folded node open; a video leaves the fold out, because its steps already open the tree line by line.
 - Change markers show what a plan adds, removes and changes. A line can start with + (added), - (removed) or ~ (changed), followed by a space, after the indentation:
@@ -50,6 +51,11 @@ function treeHtml(roots, listMode, ui, fold) {
   if (roots.length === 1) {
     const [root] = roots;
     const n = root.children.length;
+    // A root whose label ends in a path separator is a directory listing, not an organization: it renders as a path head over a
+    // dense list, so a long directory stays one line per node. Its nodes keep what every node has: a node with children folds
+    // (```tree fold), and a change marker shows, on the head and on each row. Only the list argument alone keeps the root box,
+    // and so does a video, which leaves the fold out.
+    if (isPathRoot(root) && (!listMode || fold)) return pathHtml(root, ui, fold);
     if (!listMode && n >= 2 && n <= 4) return orgHtml(root, ui);
     return box(`${rootBox(root, ui, true)}${listHtml(root.children, ui, fold)}`);
   }
@@ -143,6 +149,18 @@ const colsHtml = (nodes, ui) => nodes.map((n, i) => colHtml(n, ui, nodes, i)).jo
 
 function orgHtml(root, ui) {
   return `<div class="am-tree">${rootBox(root, ui)}<div class="am-tree-cols" style="--n: ${root.children.length}">${colsHtml(root.children, ui)}</div></div>`;
+}
+
+// A path root ends in a path separator (src/, C:\work\): the label says where the listing lives, so it draws no organization card.
+const isPathRoot = (root) => /[/\\]$/.test(root.label.trim());
+
+// The path head stands in for the root box: the label and the note sit on one line, the note inline as on every row, and the list
+// below runs dense (`.am-tree--dense`, src/themes/base.css). The head keeps the root's change marker and step, like a root box; the
+// rows below it go through listHtml as they always did, so each node still folds on its own and carries its own marker.
+function pathHtml(root, ui, fold) {
+  const sub = root.sub ? `<span class="am-tree-sub">${mdInline(root.sub)}</span>` : '';
+  const head = `<div class="am-tree-path"${vattrs(root)}>${deltaBadge(root.state, ui)}${labelHtml(root.label)}${sub}</div>`;
+  return `<div class="am-tree am-tree--dense${fold ? ' am-tree--fold' : ''}">${head}${listHtml(root.children, ui, fold)}</div>`;
 }
 
 function listHtml(nodes, ui, fold) {

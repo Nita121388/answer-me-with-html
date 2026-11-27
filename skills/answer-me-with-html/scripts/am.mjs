@@ -538,8 +538,17 @@ body.am-has-reply-bar { padding-block-end: 72px; }
 .am-tree-fold > summary .am-tree-sub { margin-bottom: 0; }
 .am-tree-tag { font: var(--am-fs-label) var(--font-mono); color: var(--ink-3); margin-inline-end: 4px; }
 .am-tree code { font: var(--am-fs-small) var(--font-mono); }
-.am-tree-sub { display: block; font-size: var(--am-fs-fine); color: var(--ink-2); }
+/* A note sits on the node's own line: a block note pushed every node with a note onto a second line. */
+.am-tree-sub { display: inline; margin-inline-start: 8px; font-size: var(--am-fs-fine); color: var(--ink-2); }
 .am-tree-hi > .am-tree-label, .am-tree-fold.am-tree-hi > summary > .am-tree-label { color: var(--accent); font-weight: 600; }
+/* A path root (a root that ends in / or \\, see src/components/tree.js) is a directory listing, not an organization: the head
+   is the path itself, and the rows below it keep one line each. */
+.am-tree-path { font: 600 var(--am-fs-text)/1.4 var(--font-mono); padding: 0 0 8px; }
+.am-tree-path .am-tree-sub { font-family: var(--font-sans); color: var(--ink-3); }
+.am-tree--dense .am-tree-list li { padding-block: 1px; }
+/* A dense list steps its connector lines back to hairlines, so many rows read as one quiet listing. */
+.am-tree--dense .am-tree-list li::before { border-top-color: var(--line-2); }
+.am-tree--dense .am-tree-list li::after { border-inline-start-color: var(--line-2); }
 
 /* \u2500\u2500 Diagrams (flow / sequence) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 .am-diagram { margin: 0; overflow-x: auto; text-align: center; }
@@ -5152,6 +5161,7 @@ Root | subtitle
 \`\`\`
 - Indentation (spaces or tabs) sets the level; "label | note" adds a gray note.
 - One root with 2 to 4 children \u2192 org chart; more children or the list argument \u2192 indented list; several roots \u2192 side by side.
+- A single root whose label ends in a path separator (\`src/\`, \`C:\\work\\\`) draws as a path head over a dense list, not an org chart; a note sits inline on the head and on every row, and \`fold\` folds the rows under the head the same way.
 - Labels support inline Markdown, such as \`Section 1\` Words.
 - \`fold\` makes every node with children foldable: the reader clicks a node to open and close it, with no script, and its note stays on the folding line. Nodes start closed; \`fold open\` starts them open. Every level folds on its own, however deep the tree goes. \`fold\` implies the indented list (an org chart computes its lines up front). Print shows every folded node open; a video leaves the fold out, because its steps already open the tree line by line.
 - Change markers show what a plan adds, removes and changes. A line can start with + (added), - (removed) or ~ (changed), followed by a space, after the indentation:
@@ -5182,6 +5192,7 @@ function treeHtml(roots, listMode, ui, fold) {
   if (roots.length === 1) {
     const [root] = roots;
     const n = root.children.length;
+    if (isPathRoot(root) && (!listMode || fold)) return pathHtml(root, ui, fold);
     if (!listMode && n >= 2 && n <= 4) return orgHtml(root, ui);
     return box(`${rootBox(root, ui, true)}${listHtml(root.children, ui, fold)}`);
   }
@@ -5248,6 +5259,12 @@ function colHtml(node, ui, siblings, i) {
 var colsHtml = (nodes, ui) => nodes.map((n, i) => colHtml(n, ui, nodes, i)).join("");
 function orgHtml(root, ui) {
   return `<div class="am-tree">${rootBox(root, ui)}<div class="am-tree-cols" style="--n: ${root.children.length}">${colsHtml(root.children, ui)}</div></div>`;
+}
+var isPathRoot = (root) => /[/\\]$/.test(root.label.trim());
+function pathHtml(root, ui, fold) {
+  const sub = root.sub ? `<span class="am-tree-sub">${mdInline(root.sub)}</span>` : "";
+  const head = `<div class="am-tree-path"${vattrs(root)}>${deltaBadge(root.state, ui)}${labelHtml(root.label)}${sub}</div>`;
+  return `<div class="am-tree am-tree--dense${fold ? " am-tree--fold" : ""}">${head}${listHtml(root.children, ui, fold)}</div>`;
 }
 function listHtml(nodes, ui, fold) {
   return `<ul class="am-tree-list">${nodes.map((n, i) => liHtml(n, ui, nodes, i, fold)).join("")}</ul>`;

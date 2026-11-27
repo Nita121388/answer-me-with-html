@@ -169,8 +169,8 @@ ci/
 `);
   // No isolate: in a right-to-left line the colon shows on the left of "lint", which is where a Hebrew reader meets it, after the term.
   // Isolating "lint:" as left to right put the colon on the right, read before the term.
-  assert.match(html, />lint: בדיקת כתיבה<\/div>/);
-  assert.match(html, />test: בדיקות יחידה<\/div>/);
+  assert.match(html, />lint: בדיקת כתיבה<\/span>/);
+  assert.match(html, />test: בדיקות יחידה<\/span>/);
   assert.doesNotMatch(html, /<bdi dir="ltr">(lint|test):/);
   assert.equal(isolateLtrRuns('<h2>ALE-Bench: מה נמדד</h2>'), '<h2>ALE-Bench: מה נמדד</h2>');
   assert.equal(isolateLtrRuns('<h1>NEXUS: האם תהליך מנצח?</h1>'), '<h1>NEXUS: האם תהליך מנצח?</h1>');
