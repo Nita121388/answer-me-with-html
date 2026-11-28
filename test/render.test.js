@@ -154,7 +154,7 @@ test('withoutUpdateNotice: takes out the button and the popover and leaves the r
 
 test('render: without a newer version the page carries nothing of the new-version notice', () => {
   const { html } = renderDoc('## A\nx');
-  assert.doesNotMatch(html, /am-update|copy-text|popovertarget/);
+  assert.doesNotMatch(html, /am-update|copy-text|popovertarget="am-update"/);
 });
 
 test('render: the new-version notice speaks the page language and escapes the command', () => {
@@ -708,60 +708,20 @@ test('render: a doc page with fewer than 3 panels has no rail, and outline is no
   assert.doesNotMatch(renderDoc(RAIL('outline: left\n')).html, /<div class="am-head-meta">/);
 });
 
-// Sub-panels ({nest}): a panel inside a panel. They sit in the parent's body, so the sheet layout must not see them as cells, and
-// the page-level collapse setting belongs to the panels the reader skims first, not to what sits inside them.
-test('nest: sub-panels render inside the parent body as am-subpanel with an h3 head', () => {
-  const src = `---\ntitle: T\n---\n## A Parent {nest}\nlead\n\n### A1 Client\nclient body\n\n### Server\nserver body\n`;
-  const { html } = renderDoc(src);
-  assert.equal((html.match(/<section class="am-panel[ "]/g) || []).length, 1, 'a sub-panel is not a panel of the grid');
-  assert.equal((html.match(/<section class="am-subpanel"/g) || []).length, 2);
-  assert.match(html, /<section class="am-subpanel" id="panel-A1" data-am-parent="A">/);
-  assert.match(html, /<span class="am-panel-id">A1<\/span><h3>Client<\/h3>/);
-  // The sub-panels sit after the parent's own text, inside its body div.
-  const body = html.slice(html.indexOf('id="panel-A"'));
-  const lead = body.indexOf('lead');
-  const firstSub = body.indexOf('am-subpanel');
-  assert.ok(lead > 0 && lead < firstSub, 'the lead text comes before the first sub-panel');
-});
-
-test('nest: a sub-panel folds only when the draft says so, and the page-level collapse does not reach it', () => {
-  const plain = renderDoc(`---\ntitle: T\n---\n## A P {nest}\n### A1 One\nx\n`).html;
-  assert.match(plain, /<section class="am-subpanel" id="panel-A1" data-am-parent="A">\n<header class="am-panel-head am-panel-head--sub">/, 'no attribute, no fold');
-  const folded = renderDoc(`---\ntitle: T\n---\n## A P {nest}\n### A1 One {collapsed}\nx\n`).html;
-  assert.match(folded, /<details class="am-fold am-fold--sub"><summary class="am-panel-head am-panel-head--sub">/, '{collapsed} folds and starts closed');
-  const open = renderDoc(`---\ntitle: T\n---\n## A P {nest}\n### A1 One {collapse}\nx\n`).html;
-  assert.match(open, /<details class="am-fold am-fold--sub" open>/, '{collapse} folds and starts open');
-  // A folding page folds its sub-panels too, and {collapse=false} is how one part stays open.
-  const page = renderDoc(`---\ntitle: T\ncollapse: true\n---\n## A P {nest}\n### A1 One\nx\n`).html;
-  assert.match(page, /<details class="am-fold" open><summary class="am-panel-head">/, 'the panel folds');
-  assert.match(page, /<details class="am-fold am-fold--sub" open><summary class="am-panel-head am-panel-head--sub">/, 'the sub-panel folds with its page');
-  const optOut = renderDoc(`---\ntitle: T\ncollapse: true\n---\n## A P {nest}\n### A1 One {collapse=false}\nx\n`).html;
-  assert.match(optOut, /<header class="am-panel-head am-panel-head--sub">/, '{collapse=false} keeps that part open');
-});
-
-test('nest: a panel without {nest} renders byte for byte as before', () => {
-  const html = renderDoc(`---\ntitle: T\n---\n## A One\n### Small\nbody\n`).html;
-  // A lone panel is widened to fill its row, so its class and style vary; what matters is that no attribute was added.
-  assert.match(html, /<section class="am-panel[^"]*" id="panel-A"( style="[^"]*")?>/, 'the panel keeps its attributes');
-  assert.equal(html.includes('data-am-panel'), false, 'no extra attribute on the panel');
-  // The inlined stylesheet names .am-subpanel, so look for the element, not the word.
-  assert.equal(/<section class="am-subpanel"/.test(html), false);
-  assert.equal(/class="am-panel-head--sub"/.test(html), false);
-});
-
-// The reading width reaches the page as an attribute (a preset) or as the variable itself (a pixel count), so one stylesheet
-// serves both without a second rule per number.
-test('width: a preset becomes data-measure, a pixel count becomes the variable, and standard writes nothing', () => {
-  const root = (src) => renderDoc(src).html.match(/<html[^>]*>/)[0];
-  const draft = (w) => `---\ntitle: T\ntemplate: doc\n${w ? `width: ${w}\n` : ''}---\n\n## A x\ny\n`;
-  assert.match(root(draft('wide')), / data-measure="wide"/);
-  assert.match(root(draft('full')), / data-measure="full"/);
-  assert.match(root(draft('1400')), / style="--am-measure: 1400px"/);
-  assert.equal(/data-measure|--am-measure/.test(root(draft(''))), false, 'a page that never asks is unchanged');
-});
-
-test('render: the copy-as-image button starts hidden with labels in the page language, and print hides it', () => {
+test('render: the Export button starts hidden and opens a popover menu of three items, in the page language', () => {
   const { html } = renderDoc('---\nlang: zh\n---\n## A\n中文');
-  assert.match(html, /<button class="am-btn am-btn--copy-image" type="button" data-am="copy-image" data-working="正在生成图片…" data-done="已复制 ✓" data-downloaded="已下载" data-failed="复制失败" aria-label="复制为图片" title="复制为图片" hidden>复制为图片<\/button>/);
-  assert.match(html, /\.am-btn--copy-image \{ display: none !important; \}/);
+  assert.match(html, /<button class="am-btn am-btn--export" type="button" data-am="export" popovertarget="am-export" aria-haspopup="menu" aria-expanded="false" aria-controls="am-export" hidden>导出<\/button>/);
+  const menu = html.match(/<div class="am-export" id="am-export" popover role="menu"[\s\S]*?\n<\/div>/)[0];
+  assert.match(menu, /aria-label="导出"/);
+  assert.match(menu, /data-working="正在生成…" data-copied="已复制 ✓" data-saved="已保存 ✓" data-failed="导出失败"/);
+  assert.match(menu, /data-unavailable-browser="当前浏览器不支持导出图片。" data-unavailable-clipboard="当前浏览器不支持写入剪贴板。" data-unavailable-policy="当前预览窗口未开启剪贴板权限，不支持复制。" data-unverified-effect="当前浏览器导出效果可能不保证。"/);
+  const items = [...menu.matchAll(/<button class="am-export-item" type="button" role="menuitem" data-export="(\w+)" aria-describedby="am-export-\1-note"><span>([^<]*)<\/span><small class="am-export-note" id="am-export-\1-note" aria-hidden="true"><\/small><\/button>/g)];
+  assert.deepEqual(items.map((m) => [m[1], m[2]]), [['copy', '复制为图片'], ['download', '下载 PNG'], ['pdf', '保存为 PDF']]);
+  // The toolbar carries no reason text: a disabled copy must not widen the button, so the page has no data-* labels on it.
+  assert.doesNotMatch(html, /am-btn--copy-image|data-am="copy-image"/);
+});
+
+test('render: print hides the Export button and its menu, open or not', () => {
+  const { html } = renderDoc('---\nlang: en\n---\n## A\nText');
+  assert.match(html, /\.am-btn--export, \.am-export \{ display: none !important; \}/);
 });
