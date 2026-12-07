@@ -127,6 +127,12 @@ test('code: a fence written with ``` and settings only still counts as code, not
 });
 
 // ── fold ──
+test('code: a block folds behind its header by default, starting open; no setting is needed', () => {
+  const { html } = render(draft('```ts', 'const a = 1;'));
+  assert.match(html, /<figure class="am-codeblock"><details class="am-code-fold" open><summary class="am-code-head">/, 'every block is a native details, open to start');
+  assert.doesNotMatch(html, /<figcaption/, 'no block keeps a plain figcaption');
+});
+
 test('code: fold folds the block behind its header, starting closed; fold open starts it open', () => {
   const { html } = render(draft('```ts fold', 'const a = 1;'));
   assert.match(html, /<figure class="am-codeblock"><details class="am-code-fold"><summary class="am-code-head">/, 'the header is the summary of a native details');

@@ -1,6 +1,7 @@
 // Code blocks: any fence that is not a component. ```ts src=path lines=a-b reads real code from a file, so the model does not type it.
 // The page shows a header (title, or path:lines, and the language), optional line numbers, highlighted lines and a copy button.
-// ```ts fold folds the block behind its header (a native <details>): it starts closed, and fold open starts it open.
+// Every block folds behind its header (a native <details>) and starts open: no setting is needed, the reader closes the code
+// they have read. ```ts fold starts the block closed; fold open says what the default already does.
 // A ```diff fence is a diff block: the model pastes a unified diff and src/diff.js draws it (red and green lines, old and new numbers, a +N −N stat).
 // The page keeps the path and lines in data-am-src / data-am-lines; `am patch` reads the code back when the file has moved.
 
@@ -149,8 +150,9 @@ export function renderCode({ lang, args, text, linked = false }, { baseDir = pro
   if (isDiff && opts.src) throw new CodeError('a diff block takes the diff you paste; src= is not supported for it yet, so paste the diff into the block', 0, DIFF_EXAMPLE);
   const range = opts.lines ? parseRange(opts.lines, 'lines') : null;
   if (range && !opts.src) throw new CodeError('lines= needs src=; for code you type, use start= to number the lines');
-  // In a video the fold is left out: a closed block would stay hidden through every step.
-  const fold = opts.fold && !video ? (opts.open ? 'open' : 'closed') : null;
+  // Every block folds and starts open; `fold` starts it closed. A video leaves the fold out: a closed block would stay
+  // hidden through every step, and only a fold the author asked for in a video is worth a warning.
+  const fold = video ? null : opts.fold && !opts.open ? 'closed' : 'open';
   let body;
   let first = 1;
   if (opts.src) {

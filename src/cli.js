@@ -143,7 +143,7 @@ export const LIMIT = 50
   The path is read from the current folder, and only files inside it are quoted. lines=18-30 (or lines=18) picks the lines; without it the whole file is quoted.
 - The header shows path:lines, or title= when you set it. Write "sketch" in the title of code that does not exist yet.
 - hl=22 or hl=20-22,25 highlights lines by their shown number. start=38 numbers a typed block from 38.
-- fold folds the block behind its header (a native <details>, no script), starting closed; fold open starts it open. Both code and diff blocks fold. Printing still shows the code; a video leaves the fold out and says so.
+- Every block folds behind its header (a native <details>, no script) and starts open. fold starts it closed (fold open is the default). Both code and diff blocks fold. Printing still shows the code; a video leaves the fold out and says so.
 - A diff: a fence with the language diff holds a unified diff you paste, and the CLI draws it (see below).
 - 10 to ${LONG_CODE_LINES} lines make the point best: a longer block gets a warning, and more than ${MAX_CODE_LINES} lines is an error.
 - Files that hold keys by convention (.env, *.pem, id_rsa, .ssh/, .git/ …) and files with anything that looks like a key or a token are refused.

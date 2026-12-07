@@ -30,6 +30,11 @@ const second = 2;
 \`\`\`ts fold open title="open sketch"
 const third = 3;
 \`\`\`
+
+## C Folded with no setting
+\`\`\`ts title="plain sketch"
+const fourth = 4;
+\`\`\`
 `;
 
 let tmp;
@@ -100,7 +105,8 @@ test('code fold: a header click opens and closes the block, with no script of ou
   assert.deepEqual(blocks, [
     { native: true, open: false, title: 'a sketch' },
     { native: true, open: true, title: 'open sketch' },
-  ], 'fold starts closed; fold open starts open');
+    { native: true, open: true, title: 'plain sketch' },
+  ], 'fold starts closed; fold open and no setting start open');
   await evaluate(`document.querySelector('.am-code-fold > summary').click()`);
   await new Promise((r) => setTimeout(r, 200));
   assert.equal(await evaluate(`document.querySelector('.am-code-fold').open`), true, 'the header opened the block');

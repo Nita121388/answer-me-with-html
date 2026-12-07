@@ -1,4 +1,4 @@
-// Folded code blocks (```ts fold, src/code.js). The markup needs no script to open and close (a native <details>, its header
+// Foldable code blocks (every code block, src/code.js). The markup needs no script to open and close (a native <details>, its header
 // the <summary>), so this file adds the three things the markup cannot do alone: printing opens every block (a closed
 // <details> hides its code from paper too, exactly as a folded tree node does in src/runtime/tree-fold.js), a fold tells the
 // sheet layout to plan its rows again (a folded block is its header high, so every row height changes, as a folded panel does

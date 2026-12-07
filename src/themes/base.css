@@ -327,9 +327,10 @@ body.am-has-reply-bar { padding-block-end: 72px; }
 .am-code-lang + .am-code-copy { margin-left: 0; }
 .am-code-copy:hover { border-color: var(--ink-3); color: var(--ink); }
 .am-code-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* A foldable code block (```ts fold, src/code.js) keeps its header as the summary of a native details element: it opens and closes with
-   no script, printing opens every block (src/runtime/code-fold.js), and the caret turns the way a tree node's does. The copy
-   button sits in the summary; a click on it copies and does not fold (src/runtime/code-fold.js asks for that). */
+/* Every code block (src/code.js) keeps its header as the summary of a native details element and starts open: it opens and
+   closes with no script, printing opens every closed block (src/runtime/code-fold.js), and the caret turns the way a tree
+   node's does. The copy button sits in the summary; a click on it copies and does not fold (src/runtime/code-fold.js asks
+   for that). */
 .am-code-fold > summary { list-style: none; cursor: pointer; }
 .am-code-fold > summary::-webkit-details-marker { display: none; }
 .am-code-fold > summary::before {
