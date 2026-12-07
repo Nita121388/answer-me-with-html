@@ -164,9 +164,9 @@ test('diff: HTML in a line is escaped', () => {
   assert.match(html, />\+&lt;b&gt;&quot;x&quot;&lt;\/b&gt; &amp; y</);
 });
 
-test('diff: a plain code block renders exactly as before', () => {
+test('diff: a plain code block renders as the same block, folding open', () => {
   const { html } = render(draft('```python', 'print("<x>")'));
-  assert.match(html, /<figure class="am-codeblock"><figcaption class="am-code-head"><span class="am-code-title"><\/span><span class="am-code-lang">python<\/span><button/);
+  assert.match(html, /<figure class="am-codeblock"><details class="am-code-fold" open><summary class="am-code-head"><span class="am-code-title"><\/span><span class="am-code-lang">python<\/span><button/);
   assert.match(html, /<pre class="am-code"><code data-lang="python"><span class="am-ln">print\(&quot;&lt;x&gt;&quot;\)<\/span><\/code><\/pre>/);
   assert.ok(!html.includes('am-code-stat'));
 });

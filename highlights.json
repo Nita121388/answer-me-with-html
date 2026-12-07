@@ -1,33 +1,33 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.1",
   "en": [
-    "Foldable tree nodes: `tree list fold` opens and closes any depth, with no script",
-    "Printing shows every folded node open; a video leaves the fold out",
-    "A node that folds can be marked and asked about"
+    "Upstream fixes merged: layout loop, limits scale, crossings, export chrome",
+    "Any picture opens the viewer now, not only a figure's image",
+    "A click on an ask preview picture no longer picks that option"
   ],
   "zh": [
-    "树节点可折叠：`tree list fold` 任意深度收放，无需脚本",
-    "打印时所有折叠节点展开；视频模式自动不折叠",
-    "可折叠的节点行也能标记提问"
+    "合并上游修复：布局死循环、刻度、交叉点、导出外壳",
+    "任何图片都能放大查看，不再只有 figure 里的图",
+    "点 ask 预览里的图片不再顺带选中那个选项"
   ],
   "zh-Hant": [
-    "樹節點可折疊：`tree list fold` 任意深度收放，無需腳本",
-    "列印時所有折疊節點展開；影片模式自動不折疊",
-    "可折疊的節點列也能標記提問"
+    "合併上游修復：版面死迴圈、刻度、交叉點、匯出外殼",
+    "任何圖片都能放大查看，不再只有 figure 裡的圖",
+    "點 ask 預覽裡的圖片不再順帶選中那個選項"
   ],
   "ja": [
-    "ツリーの節点を折りたためます（`tree list fold`）。深さを問わずスクリプト不要",
-    "印刷では折りたたんだ節点もすべて開きます。動画では折りたたみません",
-    "折りたためる節点の行に注記や質問ができます"
+    "上流の修正を統合：レイアウトの無限再計算、目盛り、交差、書き出し",
+    "figure 以外の画像も拡大表示で開けます",
+    "ask のプレビュー内の画像を押しても選択されません"
   ],
   "he": [
-    "צמתים מתקפלים בעץ: ⁦`tree list fold`⁩ בכל עומק, בלי סקריפט",
-    "בהדפסה כל צומת מקופל נפתח; בוידאו הקיפול מושמט",
-    "אפשר לסמן ולשאול על שורה של צומת מתקפל"
+    "מיזוג תיקוני במעלה: לולאת פריסה, קנה מידה, צליבות, ייצוא",
+    "כל תמונה נפתחת לצפייה, לא רק תמונה בתוך figure",
+    "לחיצה על תמונה בתצוגה המקדימה של ask לא בוחרת אפשרות"
   ],
   "tr": [
-    "Katlanır ağaç düğümleri: `tree list fold` her derinlikte betiksiz açılır",
-    "Yazdırmada katlanmış düğümler açık çıkar; videoda katlama yer almaz",
-    "Katlanan bir düğümün satırı işaretlenip sorgulanabilir"
+    "Üst kaynaktan birleştirilen düzeltmeler: yerleşim, ölçek, kesişim",
+    "Artık yalnız figure içindeki değil, her görsel büyütülerek açılır",
+    "ask önizlemesindeki görsele tıklamak seçenek seçmez"
   ]
 }

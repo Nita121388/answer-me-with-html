@@ -357,7 +357,8 @@ test('error: a ::: opener with no closing line is reported at the opener, like a
   assert.throws(() => parseDoc('## A\ntext\n:::callout ok Done\nIt works.'), (err) => err instanceof ParseError && err.line === 3 && /is not closed/.test(err.message));
 });
 
-test('render: a ::: callout draft gives the same page as the fenced draft', () => {
+test('render: a ::: callout draft gives the same page as the fenced draft', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 0, 2, 3, 4, 5) });
   // The page embeds the draft source for `am patch`, so compare only what the draft renders: the <main> element.
   const main = (src) => renderDoc(src, { theme: 'blueprint' }).html.match(/<main[\s\S]*<\/main>/)[0];
   const colon = main('## A\n:::callout ok Done\nIt works.\n:::\n');
@@ -439,4 +440,28 @@ test('width: takes the presets and a pixel count, and refuses the rest', () => {
   for (const bad of ['huge', '99', '9999']) {
     assert.throws(() => meta(bad), (e) => e instanceof ParseError && /Invalid width value/.test(e.message), bad);
   }
+});
+test('a "Lead:" label at the start of the intro is dropped, so the page shows the lead only', () => {
+  for (const [source, text] of [
+    ['Lead: 结论在这里。\n\n## A\nx', '结论在这里。'],
+    ['lead：结论在这里。\n\n## A\nx', '结论在这里。'],
+    ['LEAD:   结论在这里。\n\n## A\nx', '结论在这里。'],
+    ['**Lead:** 结论在这里。\n\n## A\nx', '结论在这里。'],
+    ['**Lead**: 结论在这里。\n\n## A\nx', '结论在这里。'],
+    ['# 标题\nLead: 结论在这里。\n## A\nx', '结论在这里。'],
+  ]) {
+    assert.equal(parseDoc(source).intro[0].text.trim(), text, source);
+  }
+});
+
+test('"Lead:" is dropped only at the very start of the first intro block, and the block keeps its line', () => {
+  const kept = parseDoc('第一段。\n\nLead: 不是开头。\n\n## A\nLead: 面板里的。');
+  assert.match(kept.intro[0].text, /Lead: 不是开头/);
+  assert.match(kept.panels[0].blocks[0].text, /^Lead: 面板里的。/);
+  assert.equal(parseDoc('Leading text.\n\n## A\nx').intro[0].text.trim(), 'Leading text.');
+  assert.equal(parseDoc('Lead is a word.\n\n## A\nx').intro[0].text.trim(), 'Lead is a word.');
+  assert.equal(parseDoc('没有前缀的导语。\n\n## A\nx').intro[0].text.trim(), '没有前缀的导语。');
+  assert.equal(parseDoc('---\ntitle: T\n---\nLead: 结论。\n\n## A\nx').intro[0].line, 4);
+  assert.equal(parseDoc('Lead:\n\n## A\nx').intro.length, 0);
+  assert.match(parseDoc('Lead\n\n: Important\n\n## A\nx').intro[0].text, /^Lead\n\n: Important/, 'the label does not cross a blank line');
 });

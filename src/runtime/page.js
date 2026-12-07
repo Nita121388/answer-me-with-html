@@ -98,7 +98,7 @@
     const setScale = (next, remember = false) => {
       value = Math.min(max, Math.max(min, Number((Math.round(next / step) * step).toFixed(2))));
       root.style.setProperty('--am-scale', String(value));
-      for (const svg of document.querySelectorAll('.am-diagram:not(.am-lightbox-canvas) > svg[role="img"]')) {
+      for (const svg of document.querySelectorAll('.am-diagram:not(.am-lightbox-canvas) > svg:is([role="img"], [role="group"])')) {
         const box = svg.viewBox?.baseVal;
         if (!box || !(box.width > 0) || !(box.height > 0)) continue;
         svg.setAttribute('width', String(Math.ceil(box.width * value)));
@@ -148,26 +148,60 @@
     });
   }
 
+  // The toolbar floats over the top corner, and its width changes (the new-version button, a longer language, a phone). The header keeps
+  // its first lines clear of it with a float of the toolbar's own size (base.css, .am-bar-fit .am-head::before): only the lines next to
+  // the toolbar get shorter, and a title below it keeps the whole header. The size is measured here and set as --am-bar-w / --am-bar-h;
+  // without this script the CSS keeps a fixed 300px reservation instead.
+  const head = document.querySelector('.am-head');
+  if (carrier && head) {
+    const GAP = 12;
+    const fit = () => {
+      const bar = carrier.getBoundingClientRect();
+      const box = head.getBoundingClientRect();
+      const toward = getComputedStyle(head).direction === 'rtl' ? bar.right - box.left : box.right - bar.left;
+      // The header's top in the page, not in the window, since the toolbar stays in the window while the page scrolls.
+      const reach = bar.bottom + GAP / 2 - (box.top + scrollY);
+      root.style.setProperty('--am-bar-w', `${toward > 0 && reach > 0 ? Math.ceil(toward + GAP) : 0}px`);
+      root.style.setProperty('--am-bar-h', `${Math.max(0, Math.ceil(reach))}px`);
+    };
+    root.classList.add('am-bar-fit');
+    fit();
+    new ResizeObserver(fit).observe(carrier);
+    addEventListener('resize', fit);
+    document.fonts?.ready.then(fit);
+  }
+
+  // True when the text is on the clipboard, false when both paths failed. The async clipboard API is refused on some origins
+  // (a page the browser treats as insecure), so the textarea and execCommand are the fallback, and execCommand reports whether
+  // it copied anything. A button that says it copied when nothing did is worse than one that admits the copy failed: the reader
+  // pastes whatever the clipboard already held.
   const copyText = async (text) => {
     try {
       await navigator.clipboard.writeText(text);
+      return true;
     } catch {
       const ta = Object.assign(document.createElement('textarea'), { value: text });
       document.body.append(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
+      try {
+        ta.select();
+        return document.execCommand?.('copy') === true;
+      } catch {
+        return false; // execCommand can throw instead of returning false: that copy failed too
+      } finally {
+        ta.remove();
+      }
     }
   };
   // A button reads its label from data-done for a moment after a copy, then comes back to the label it started from. That label is
   // read once, here: a second click inside the moment would otherwise read the copied label off the button and restore that instead,
   // and the label would never come back. The moment starts again on each click: the timer of the previous one is left to fire and
-  // does nothing (a token, so this needs no timer bookkeeping the page scripts do not already have).
+  // does nothing (a token, so this needs no timer bookkeeping the page scripts do not already have). A failed copy reads data-failed
+  // instead, in the page language.
   const flasher = (btn) => {
     const idle = btn.textContent;
     let clicks = 0;
-    return () => {
-      btn.textContent = btn.dataset.done;
+    return (copied) => {
+      btn.textContent = copied ? btn.dataset.done : btn.dataset.failed;
       const mine = ++clicks;
       setTimeout(() => { if (mine === clicks) btn.textContent = idle; }, 1400);
     };
@@ -178,8 +212,7 @@
     const flash = flasher(copyBtn);
     copyBtn.addEventListener('click', async () => {
       const nodes = document.querySelectorAll('#am-source');
-      await copyText(nodes[nodes.length - 1]?.value ?? '');
-      flash();
+      flash(await copyText(nodes[nodes.length - 1]?.value ?? ''));
     });
   }
 
@@ -194,8 +227,7 @@
     const flash = flasher(btn);
     btn.addEventListener('click', async () => {
       const lines = btn.closest('.am-codeblock')?.querySelectorAll('.am-ln') ?? [];
-      await copyText([...lines].map(codeText).join('\n'));
-      flash();
+      flash(await copyText([...lines].map(codeText).join('\n')));
     });
   }
 
@@ -228,8 +260,10 @@
 
   // ── Diagram Lightbox & Pan-Zoom Viewer ─────────────
   const diagrams = [...document.querySelectorAll('.am-diagram:not(.am-lightbox-canvas)')];
-  // A picture the reader can enlarge: a figure's image, unless a link already owns that click.
-  const pictures = [...document.querySelectorAll('.am-figure img')].filter((img) => !img.closest('a'));
+  // A picture the reader can enlarge: every image of the page's content, whether it sits in a figure, in a paragraph or in a
+  // raw html block, unless a link already owns that click. The viewer's own clone is never wired.
+  const pictures = [...document.querySelectorAll('.am-figure img, .am-md img, .am-intro img, .am-panel-body img')]
+    .filter((img) => !img.closest('a') && !img.closest('.am-lightbox'));
   const lb = document.querySelector('.am-lightbox');
   if ((diagrams.length || pictures.length) && lb) {
     const backdrop = lb.querySelector('.am-lightbox-backdrop');
@@ -267,6 +301,11 @@
       if (titleText) titleText.textContent = panelTitle;
 
       const clone = svg.cloneNode(true);
+      // A linked diagram (a steps block) is a still picture here: its listeners live on its block, not on the viewer.
+      clone.querySelectorAll('[data-link]').forEach((el) => {
+        for (const attr of ['data-link', 'tabindex', 'role', 'aria-label']) el.removeAttribute(attr);
+      });
+      clone.querySelectorAll('[data-ends]').forEach((el) => el.removeAttribute('data-ends'));
       const defElements = clone.querySelectorAll('[id]');
       if (defElements.length) {
         const idMap = new Map();
@@ -420,11 +459,22 @@
     const expandSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>';
     const imageLabel = lb.getAttribute('data-expand-image') || expandLabel;
     pictures.forEach((img) => {
+      // The page holds its images in full: the ones below the fold can wait for the reader to scroll, and each one decodes off
+      // the layout thread. The attribute is tested, not the property: `loading` already reads "eager" and `decoding` "auto" when
+      // the draft wrote nothing, so ||= would never fire. An attribute the draft wrote wins.
+      if (!img.hasAttribute('loading')) img.loading = 'lazy';
+      if (!img.hasAttribute('decoding')) img.decoding = 'async';
       img.tabIndex = 0;
+      img.classList.add('am-picture');
       img.setAttribute('role', 'button');
       img.setAttribute('aria-label', imageLabel);
       img.title = imageLabel;
-      img.addEventListener('click', () => openPicture(img, img));
+      // A click opens the viewer only: in an ask card, a click on the preview would otherwise pick that option too (src/runtime/reply.js).
+      img.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openPicture(img, img);
+      });
       img.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();

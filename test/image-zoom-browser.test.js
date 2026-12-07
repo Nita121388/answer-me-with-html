@@ -87,7 +87,7 @@ before(async () => {
   writeFileSync(picture, png(300, 200));
   const draft = join(tmp, 'page.md');
   const out = join(tmp, 'page.html');
-  writeFileSync(draft, `---\ntitle: Picture check\nlang: en\n---\n\n## A With a picture\n\n![A screenshot of the settings screen](${picture})\n\n\`\`\`flow\nA -> B\n\`\`\`\n`);
+  writeFileSync(draft, `---\ntitle: Picture check\nlang: en\n---\n\n## A With a picture\n\n![A screenshot of the settings screen](${picture})\n\nText before ![An inline shot](${picture}) text after, and [![A linked shot](${picture})](https://example.com) keeps its link.\n\n\`\`\`flow\nA -> B\n\`\`\`\n\n## B A choice\n\n\`\`\`ask cards\nWhich shot do you keep?\n* This one | the shot on the left\n  :::html\n  <img src="${picture}" alt="A preview shot">\n  :::\n- That one | the shot on the right\n\`\`\`\n`);
   execFileSync(process.execPath, [join(ROOT, 'bin/am.js'), 'render', draft, '-o', out, '--no-open'], {
     env: { ...process.env, AM_NO_UPDATE_CHECK: '1', AM_HOME: join(tmp, 'home') }, stdio: 'pipe',
   });
@@ -176,6 +176,40 @@ test('picture: a diagram still opens in the same viewer, and the dialog names it
   assert.equal(state.open, true);
   assert.equal(state.tag, 'svg', 'a diagram is cloned as its svg');
   assert.equal(state.label, en.ui.diagram);
+  await key('Escape');
+  await sleep(200);
+  assert.equal((await box()).open, false);
+  assert.deepEqual(await errors(), []);
+});
+
+test('picture: an image outside a figure is wired, and it loads late', { skip: SKIP, timeout: 60000 }, async () => {
+  // An image in a paragraph is no figure, but it opens the viewer the same way, at its own pixel size.
+  assert.deepEqual(await evaluate(`(() => { const i = document.querySelector('img[alt="An inline shot"]');
+    return [i.tabIndex, i.getAttribute('role'), i.classList.contains('am-picture'), i.getAttribute('loading'), i.getAttribute('decoding'), getComputedStyle(i).cursor]; })()`),
+    [0, 'button', true, 'lazy', 'async', 'zoom-in']);
+  // A picture a link wraps keeps its link: it is no button, and the cursor stays the link's pointer, not the viewer's zoom.
+  assert.deepEqual(await evaluate(`(() => { const i = document.querySelector('img[alt="A linked shot"]');
+    return [i.tabIndex, i.getAttribute('role'), i.classList.contains('am-picture'), getComputedStyle(i).cursor]; })()`),
+    [-1, null, false, 'pointer']);
+  await evaluate(`document.querySelector('img[alt="An inline shot"]').click()`);
+  await sleep(250);
+  const state = await box();
+  assert.equal(state.open, true);
+  assert.equal(state.tag, 'img');
+  assert.equal(state.title, 'An inline shot', 'with no figure, the alt text is the caption');
+  await key('Escape');
+  await sleep(200);
+  assert.equal((await box()).open, false);
+  assert.deepEqual(await errors(), []);
+});
+
+test('picture: a click on a picture in an ask card preview opens the viewer and picks no option', { skip: SKIP, timeout: 60000 }, async () => {
+  await evaluate(`document.querySelector('.am-ask-preview img').click()`);
+  await sleep(250);
+  const state = await box();
+  assert.equal(state.open, true);
+  assert.equal(state.title, 'A preview shot');
+  assert.equal(await evaluate(`document.querySelector('.am-ask input:checked') === null`), true, 'the click picks no option');
   await key('Escape');
   await sleep(200);
   assert.equal((await box()).open, false);

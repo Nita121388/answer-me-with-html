@@ -49,6 +49,21 @@ test('tree: a tab indent equals two spaces', () => {
   assert.match(html, /--n: 2/);
 });
 
+test('tree: a long unbroken label or note can wrap after . @ / _ :, and tags, attributes and entities stay intact', () => {
+  const html = render('tree', '出口 1 · 216.36.88.169 | 2 个 pro100\n  家宽 2serein7z@163.com | https://a.example.com/very/long_path\n  Tom&Jerry-and-friends.txt\n    short.txt | a.b');
+  assert.match(html, /216\.<wbr>36\.<wbr>88\.<wbr>169/, 'an IP breaks after its dots');
+  assert.match(html, /2serein7z@<wbr>163\.<wbr>com<\/a>/, 'an email breaks after @ and the dot');
+  assert.match(html, /<a href="mailto:2serein7z@163\.com">/, 'the autolink target has no break');
+  assert.match(html, /<a href="https:\/\/a\.example\.com\/very\/long_path">/, 'a link target has no break');
+  assert.match(html, /https:\/\/<wbr>a\.<wbr>example\.<wbr>com\/<wbr>very\/<wbr>long_<wbr>path/, 'a URL note breaks after its separators');
+  assert.match(html, /Tom&amp;Jerry-and-friends\.<wbr>txt/, 'an entity is not split');
+  assert.match(html, /<li[^>]*><span class="am-tree-label">short\.txt<\/span><span class="am-tree-sub">a\.b<\/span>/, 'a short word gets no break');
+  assert.match(html, /data-key="出口 1 · 216\.36\.88\.169"/, 'the video key keeps the raw label');
+  assert.doesNotMatch(html, /<[^>]*<wbr>[^>]*>/, 'no break inside a tag');
+  const quoted = render('tree', '根\n  <a href="https://example.com/a>b/long_resource">Download</a>');
+  assert.match(quoted, /href="https:\/\/example\.com\/a>b\/long_resource"/, 'a quoted > in an attribute does not end the tag');
+});
+
 test('tree: error on empty content', () => {
   throwsAt(() => render('tree', '\n  \n'), 1);
 });
@@ -118,7 +133,7 @@ test('tree: a root whose label ends in / draws a path head over a dense list, no
   assert.match(html, /<div class="am-tree-path" data-key="auto-test-lab\/" data-step="0">/, 'the head carries the video step, like a root box');
   assert.match(html, /<div class="am-tree-path"[^>]*>auto-test-lab\/<span class="am-tree-sub">the repo root<\/span><\/div>/, 'the note sits inline, on the head line');
   assert.doesNotMatch(html, /am-tree-box--root|am-tree-cols/, 'no card and no columns: this is a listing');
-  assert.match(html, /<li data-key="bin\/engine\.mjs"[^>]*><span class="am-tree-label">bin\/engine\.mjs<\/span><span class="am-tree-sub">the one entry<\/span>/, 'the note is inline on every row too');
+  assert.match(html, /<li data-key="bin\/engine\.mjs"[^>]*><span class="am-tree-label">bin\/<wbr>engine\.<wbr>mjs<\/span><span class="am-tree-sub">the one entry<\/span>/, 'the note is inline on every row too; a long word wraps between its parts');
   assert.match(html, /<li data-key="\.engine\/"[^>]*><span class="am-tree-label">\.engine\/<\/span><span class="am-tree-sub">the embedded engine<\/span><ul>/, 'a row keeps its children as a sub-list');
 });
 
@@ -170,15 +185,30 @@ test('niceScale: the axis maximum is rounded up with headroom, at most 7 ticks',
 
 test('limits: value / limit → fill width, limit mark, unit', () => {
   const html = render('limits', '程序性句子 | 13 / 20 | words');
-  assert.match(html, /am-lim-fill" style="width: 43.33%"/);
-  assert.match(html, /am-lim-mark" style="left: 66.67%"/);
+  assert.match(html, /am-lim-fill" style="width: 65%"/);
+  assert.match(html, /am-lim-mark" style="left: 100%"/);
   assert.match(html, /am-lim-val">13 \/ max 20 words/);
 });
 
 test('limits: a limit alone fills to the limit; the max prefix is supported', () => {
   const html = render('limits', '名词簇 | max 3 | words');
-  assert.match(html, /am-lim-fill" style="width: 60%"/);
+  assert.match(html, /am-lim-fill" style="width: 100%"/);
   assert.match(html, /am-lim-val">max 3 words/);
+});
+
+test('limits: with no row over its limit, the scale ends at the limit, so scores out of a maximum use the whole track (#471)', () => {
+  const html = render('limits', 'full | 1 / max 1\nhalf | 0.5 / max 1\nzero | 0 / max 1');
+  assert.deepEqual([...html.matchAll(/am-lim-fill" style="width: ([\d.]+)%"/g)].map((m) => Number(m[1])), [100, 50, 0]);
+  assert.equal([...html.matchAll(/am-lim-mark" style="left: 100%"/g)].length, 3);
+  assert.doesNotMatch(html, />2<\/span>/, 'no tick past the limit');
+  // A limit that is not a nice number ends at the next nice one.
+  assert.match(render('limits', 'x | 6 / 13'), /<span style="left: 100%">15<\/span>/);
+});
+
+test('limits: when a row is over its limit, every row keeps headroom so the over part shows', () => {
+  const html = render('limits', 'a | 13 / 20\nb | 4 / 3 | | over');
+  assert.match(html, /am-lim-fill" style="width: 43.33%"/);
+  assert.match(html, /am-lim-mark" style="left: 66.67%"/);
 });
 
 test('limits: over the limit is marked red; the fourth column is a note', () => {
@@ -190,7 +220,7 @@ test('limits: over the limit is marked red; the fourth column is a note', () => 
 test('limits: the scale includes 0 and the limit', () => {
   const html = render('limits', 'x | 20');
   assert.match(html, /<span style="left: 0%">0<\/span>/);
-  assert.match(html, /<span style="left: 100%">30<\/span>/);
+  assert.match(html, /<span style="left: 100%">20<\/span>/);
 });
 
 test('limits: 0 / 0 and max 0 render, and the scale step is greater than 0', { timeout: 2000 }, () => {
@@ -199,6 +229,17 @@ test('limits: 0 / 0 and max 0 render, and the scale step is greater than 0', { t
   assert.match(render('limits', 'x | 0 / 0'), /am-lim/);
   assert.match(render('limits', 'y | max 0'), /am-lim-val">max 0/);
   assert.doesNotMatch(render('limits', 'x | 0 / 0'), /NaN|Infinity/);
+  // A small decimal limit keeps a positive scale with or without headroom.
+  for (const draft of ['x | 0.0004 / 0.0004', 'x | 0.0005 / 0.0004']) assert.doesNotMatch(render('limits', draft), /NaN|Infinity/, draft);
+  // Tiny limits: the scale never ends below the limit, and the ticks stay few.
+  for (const draft of ['x | 0.0000000005 / 0.0000000005', 'x | 0.000000000000000001', 'x | 0.000000000000000002 / 0.000000000000000001']) {
+    const html = render('limits', draft);
+    const at = [...html.matchAll(/(?:width|left|right): ([\d.]+)%/g)].map((m) => Number(m[1]));
+    assert.ok(at.every((p) => p <= 100), `${draft}: ${at}`);
+    assert.ok((html.match(/<span style=/g) ?? []).length <= 12, `${draft}: few ticks`);
+  }
+  // A peak just past a nice number rounds up, not down.
+  assert.equal(niceScale(1000000001, 1).max, 1500000000);
 });
 
 test('limits: a non-number or a missing column is an error', () => {

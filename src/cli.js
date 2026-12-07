@@ -62,7 +62,7 @@ Usage:
 - A file argument of - reads from stdin (good for heredoc: am render - <<'EOF' ... EOF).
 - -o names an output file, for example -o page.html; it does not name a folder.
 - Output goes to ~/.answer-me-with-html/pages/ by default (change it with the AM_HOME environment variable).
-- A page with STE or code warnings does not open. Fix the draft and render again with --replace <page>: the earlier page is deleted once the new one is written.
+- A page with STE, code or ref warnings does not open. Fix the draft and render again with --replace <page>: the earlier page is deleted once the new one is written.
 - Set auto-open, the default theme and more with am config; --open / --no-open apply to this run only.
 - am patch reads the source draft from the page's hidden #am-source, changes only the ## section that --panel names, and writes the page back to the same path.`;
 
@@ -80,6 +80,7 @@ theme: auto            # auto (default): paper for the doc template or text only
 title: Page title      # or use "# Title" as the first line of the body
 subtitle: Subtitle     # optional
 file: tcp-handshake    # optional: the file name, ASCII letters and digits; use it when the title has few or none
+icon: 🧪              # optional: one emoji as the browser tab icon; no image file, the page carries it
 cols: 3                # number of sheet grid columns, default 3
 style: 80              # STE check strictness: off | 80 (default, warn only) | strict (no page if it fails)
 mode: auto             # auto follows the system | light | dark
@@ -125,8 +126,7 @@ const IMAGE_HELP = `Images: a screenshot, photo or render that already exists as
 - Remote images do not load: the page blocks every remote request, so an http(s) or // URL shows nothing and the render warns about it. Save the image and use its local path. data: URIs work.
 - The page keeps the path of each image. am patch embeds the image again from the file, or from the page when the file is gone.
 - Images are for things a diagram cannot show, such as a real screen. Do not generate or invent images.
-- A reader clicks a picture to enlarge it: it opens in the same viewer as a diagram, with zoom, pan and Escape to close. The
-  caption becomes the viewer's title. A picture wrapped in a link keeps the link instead.`;
+- A reader clicks a picture, or presses Enter or Space on it, to enlarge it: any image on the page (in a figure, a paragraph or a raw html block) opens in the same viewer as a diagram, at its own pixel size, with zoom, pan and Escape to close. The caption becomes the viewer's title. A picture wrapped in a link keeps the link instead.`;
 
 const CODE_HELP = `Code blocks: real code from a file, or code you type
 
@@ -142,11 +142,15 @@ export const LIMIT = 50
   The path is read from the current folder, and only files inside it are quoted. lines=18-30 (or lines=18) picks the lines; without it the whole file is quoted.
 - The header shows path:lines, or title= when you set it. Write "sketch" in the title of code that does not exist yet.
 - hl=22 or hl=20-22,25 highlights lines by their shown number. start=38 numbers a typed block from 38.
-- fold folds the block behind its header (a native <details>, no script), starting closed; fold open starts it open. Both code and diff blocks fold. Printing still shows the code; a video leaves the fold out and says so.
+- Every block folds behind its header (a native <details>, no script) and starts open. fold starts it closed (fold open is the default). Both code and diff blocks fold. Printing still shows the code; a video leaves the fold out and says so.
 - A diff: a fence with the language diff holds a unified diff you paste, and the CLI draws it (see below).
 - 10 to ${LONG_CODE_LINES} lines make the point best: a longer block gets a warning, and more than ${MAX_CODE_LINES} lines is an error.
 - Files that hold keys by convention (.env, *.pem, id_rsa, .ssh/, .git/ …) and files with anything that looks like a key or a token are refused.
 - The render lists every embedded file. The page keeps the path; am patch reads the file again, or keeps the page's copy when the file has moved.
+- In the text, a code span that is only a path and a line (\`src/cli.js:42\` or \`src/cli.js:18-30\`) cites the file (also in tree, timeline, kv and ask text;
+  diagram text is not checked). The render checks it against the same
+  folder and prints a refs warning when the file is missing, the lines go past its end, or the range runs backwards; the page then does not open.
+  A missing path is a warning only when its first folder exists here, so a path of another project is not checked.
 
 Diff blocks: show a change
 
@@ -184,6 +188,7 @@ const VIDEO_FORMAT = `Video draft format (am video)
 title: TCP three-way handshake
 subtitle: Why three steps      # optional, subtitle on the title card
 file: tcp-handshake            # optional: the file name, as in a page draft
+icon: 🧪                      # optional: one emoji as the browser tab icon, as in a page draft
 theme: blueprint               # blueprint: drawing style (auto picks it; follows the theme in am config) | shadcn: cards | 3b1b: dark
 mode: light                    # light | dark (blueprint + dark is a dark-blue drawing)
 ---
@@ -373,13 +378,13 @@ async function cmdRender(src, opts, ctx, baseDir, from) {
   }
   const file = outputPath('pages', nameSource(result.meta), opts, ctx, pages);
   if (!file) return 2;
-  const written = emit(result, file, ctx, { fallback: opts.out ? undefined : 'pages', pages });
+  const written = emit(result, file, ctx, { fallback: opts.out ? undefined : 'pages', pages, modeFrom: replaced });
   if (!written) return 1;
   if (opts.out && !extname(file)) print('! -o names a file without an extension; use .html for an HTML page');
   // Delete the earlier attempt only now: a render that fails above keeps it.
   if (replaced && replaced !== resolve(written)) removeEarlier(replaced, ctx);
   keepDraft(result, src, from, ctx);
-  // A page with STE, code or math warnings is likely to be rendered again, so it opens only when --open asks for it.
+  // A page with STE, code, ref or math warnings is likely to be rendered again, so it opens only when --open asks for it.
   const held = !opts.open && hasRetryWarnings(result) && shouldOpen(opts, ctx.env, config.values);
   if (held) print(`  Not opened because of the warnings; to render again, add --replace ${written}`);
   return finish(written, held ? { ...opts, 'no-open': true } : opts, config, ctx);
@@ -474,7 +479,7 @@ function reportDraftError(e, src, from, ctx) {
   return code;
 }
 
-const hasRetryWarnings = (result) => result.warnings.length > 0 || (result.stats.codeWarnings ?? []).length > 0 || (result.stats.mathWarnings ?? []).length > 0;
+const hasRetryWarnings = (result) => result.warnings.length > 0 || (result.stats.codeWarnings ?? []).length > 0 || (result.stats.refWarnings ?? []).length > 0 || (result.stats.mathWarnings ?? []).length > 0;
 
 // The absolute path of a page, or false when arg does not name a .html file directly inside pages/ of the data directory or of the
 // temporary folder (where a page goes when the data directory is not writable). The file may be gone.
@@ -849,7 +854,8 @@ const inside = (dir, target) => {
 // A page in the managed pages folder (pages/ or pages_dir) is written to a temp file and renamed over the old one, so am serve
 // (src/serve.js) never reloads a half-written page. Elsewhere it is written in place: a rename would replace a symlink with a
 // plain file and drop the file's mode and hard links.
-function writePage(file, html, env, pages = join(amHome(env), 'pages')) {
+// modeFrom: the earlier page that --replace names. The new page usually has a new name (a later stamp), so it takes that page's mode.
+function writePage(file, html, env, pages = join(amHome(env), 'pages'), modeFrom = null) {
   const home = resolve(amHome(env));
   const path = resolve(file);
   if (inside(home, path)) ensureHome(home);
@@ -859,8 +865,9 @@ function writePage(file, html, env, pages = join(amHome(env), 'pages')) {
   // refuses an existing path, a planted symlink too), and only a temp file this call created is removed.
   const tmp = join(dirname(file), `.${basename(file)}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
   // A page being replaced keeps its mode: the temp file starts private (0600) and takes the old page's mode before the rename,
-  // instead of the default 0644 that would open a private page to other users.
-  const mode = statSync(file, { throwIfNoEntry: false })?.mode;
+  // instead of the default 0644 that would open a private page to other users. The old page is the one --replace names, or the
+  // file already at this path.
+  const mode = (modeFrom && modeOf(modeFrom)) ?? statSync(file, { throwIfNoEntry: false })?.mode;
   // Open first, so the temp file counts as ours before any byte is written: a write that fails half way (ENOSPC) still removes it.
   let fd = null;
   let created = false;
@@ -878,12 +885,23 @@ function writePage(file, html, env, pages = join(amHome(env), 'pages')) {
   }
 }
 
+// The mode of the page --replace names. A page this session cannot reach (a folder it may not enter) counts as private, so the
+// fallback in the temporary folder still saves the new page, as 0600.
+function modeOf(path) {
+  try {
+    return statSync(path, { throwIfNoEntry: false })?.mode;
+  } catch (e) {
+    if (!isDenied(e)) throw e;
+    return 0o600;
+  }
+}
+
 // Write the page where it was planned. A session that may not write there (a host sandbox that allows writes only in the workspace
 // and the temporary folder) gets the page in a private folder of the temporary folder instead, but only when fallback ('pages' or
 // 'videos') names the default location's folder: a page the user named with -o, or one patched in place, never moves. Returns
 // { file, notice } with the path actually written, or null after one line that says what to run instead.
-// inPlace: am patch, which takes no -o, so its hint does not name -o.
-function savePage(html, file, { fallback, inPlace, pages }, { fail, env }) {
+// inPlace: am patch, which takes no -o, so its hint does not name -o. modeFrom: the page --replace names (see writePage).
+function savePage(html, file, { fallback, inPlace, pages, modeFrom }, { fail, env }) {
   const home = amHome(env);
   const pageRoot = pages ?? join(home, 'pages');
   const inHome = inside(home, file);
@@ -895,7 +913,7 @@ function savePage(html, file, { fallback, inPlace, pages }, { fail, env }) {
   };
   const refuse = (path, e) => fail(`✗ Cannot write the page: permission denied (${e.code}) ${path}. ${hint(path)}`);
   try {
-    writePage(file, html, env, pageRoot);
+    writePage(file, html, env, pageRoot, modeFrom);
     return { file };
   } catch (e) {
     if (!isDenied(e)) throw e;
@@ -903,7 +921,7 @@ function savePage(html, file, { fallback, inPlace, pages }, { fail, env }) {
     const spare = join(tempHome(), fallback, basename(file));
     try {
       checkedTempHome({ create: true });
-      writePage(spare, html, env, join(tempHome(), 'pages'));
+      writePage(spare, html, env, join(tempHome(), 'pages'), modeFrom);
       return { file: spare, notice: `  ! ${home} is not writable (${e.code}): saved in the temporary folder, which the system may clear` };
     } catch (t) {
       if (t instanceof UnsafeTempHome) fail(`✗ Cannot write the page: ${home} is not writable (${e.code}) and ${t.dir} is not a private folder of this user. Give -o a file in a folder this session can write to`);
@@ -926,9 +944,9 @@ function removeEarlier(file, { fail }) {
 
 // Write the page, print the path, a one-line summary (note follows the summary) and writing warnings. Shared by render / video / patch.
 // Returns the path written, or null when the page could not be written (see savePage).
-function emit(result, file, ctx, { note = '', fallback, inPlace, pages } = {}) {
+function emit(result, file, ctx, { note = '', fallback, inPlace, pages, modeFrom } = {}) {
   const { print, env } = ctx;
-  const saved = savePage(result.html, file, { fallback, inPlace, pages }, ctx);
+  const saved = savePage(result.html, file, { fallback, inPlace, pages, modeFrom }, ctx);
   if (!saved) return null;
   print(`✓ ${saved.file}`);
   if (saved.notice) print(saved.notice);
@@ -943,11 +961,20 @@ function emit(result, file, ctx, { note = '', fallback, inPlace, pages } = {}) {
     print(`  code ${count(long.length, 'warning')} (trim the block and run again, or keep it if every line matters):`);
     long.forEach((w) => print(`  L${w.line} [${w.rule}] ${w.message}`));
   }
+  printRefWarnings(result.stats.refWarnings, print);
   printComponentWarnings(result.stats.componentWarnings, print);
   printHtmlWarnings(result.stats.htmlWarnings, print);
   printMathWarnings(result.stats.mathWarnings, print);
   printWarnings(result.warnings, print, result.meta.style);
   return saved.file;
+}
+
+// A path:line span in the prose whose file or lines are not in the current folder (src/refs.js). The page is still written.
+function printRefWarnings(notes = [], print) {
+  if (!notes.length) return;
+  print(`  refs ${count(notes.length, 'warning')} (fix the path or the lines and run again; keep it if the path is from another project):`);
+  notes.slice(0, MAX_LISTED_WARNINGS).forEach((w) => print(`  L${w.line} [${w.rule}] ${w.message}`));
+  if (notes.length > MAX_LISTED_WARNINGS) print(`  … ${notes.length - MAX_LISTED_WARNINGS} more`);
 }
 
 // What a component noticed in its own block (a group box that would be empty after a change). The page is still written.
@@ -1177,7 +1204,7 @@ function cmdList({ print, fail, themes }) {
 
 // Every component's example plus a table, so one page shows how a theme looks on all of them.
 function specimenDraft(name, mode) {
-  const sections = [...COMPONENTS.values()].map((c) => `## ${c.name}\n${c.example}`);
+  const sections = [...COMPONENTS.values()].map((c) => `## ${c.name}\n${c.specimen ?? c.example}`);
   const table = '## table\n| Check | Status |\n|---|---|\n| Approved | ok passes |\n| Rejected | no fails |\n| Pending | warn needs a look |';
   return `---\ntitle: Theme ${name} (${mode})\nlang: en\n---\n${[...sections, table].join('\n\n')}\n`;
 }
@@ -1241,7 +1268,7 @@ function cmdHelp(name, { print, fail }) {
     fail(`✗ No component named "${name}". Available: ${[...COMPONENTS.keys()].join(', ')}, html, svg, format, code, image, video, export, patch, theme`);
     return 2;
   }
-  print(`${comp.name} — ${comp.summary}\n\n${comp.syntax}\n\nExample:\n${comp.example}`);
+  print(`${comp.name} — ${comp.summary}\n\n${comp.syntax}\n\nExample:\n${comp.specimen ?? comp.example}`);
   return 0;
 }
 

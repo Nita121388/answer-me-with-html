@@ -11,6 +11,7 @@ import { rootTag, audioTag, sourceTag } from '../page.js';
 import { parseVideo, buildTimeline, estimateSeconds, allBeats } from './script.js';
 import { CHOICES, ParseError, raiseAll, applyOverrides } from '../parse.js';
 import { cspMeta } from '../csp.js';
+import { iconLink } from '../icon.js';
 import { synthAll, mixTrack, SAMPLE_RATE } from './tts.js';
 
 // When provider is null, only captions are produced and durations are estimated from word count. A line whose language the
@@ -144,6 +145,7 @@ ${rootTag({ lang: language.htmlLang, dir: language.dir, theme: meta.theme, mode:
 ${cspMeta([MUX_SCRIPT, EXPORT_SCRIPT, PLAYER_SCRIPT])}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="Answer me with HTML ${VERSION}">
+${iconLink(meta.icon)}
 <title>${esc(meta.title || 'Answer me with HTML')}</title>
 <style>
 ${videoCss(embedded, { diff: scenesHtml.includes('class="am-codeblock am-codeblock--diff"'), delta: hasDelta(scenesHtml), rtl: language.dir === 'rtl', chart: hasChart(scenesHtml) })}

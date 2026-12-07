@@ -252,6 +252,77 @@ ${fillerEn('B', 2)}
 \`\`\`html
 <img alt="dot" width="20" height="20" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20'/%3E%3C/svg%3E">
 \`\`\``,
+  // Issue #474: a <style> fires load each time it is moved, and the layout moves panel G into a column (.am-col) at 1700 px.
+  'style-in-column.en': `---
+title: Style in a stacked panel
+lang: en
+---
+## A chart
+\`\`\`chart bar horizontal
+       | s1 | s2 | s3
+alpha  | 14 | 2 | 22
+beta   | 20 | 1 | 19
+gamma  | 4 | 3 | 2
+delta  | 16 | 0 | 32
+epsilon | 3 | 2 | 4
+\`\`\`
+- one
+- two
+- three
+
+## B mapping
+| item | source | relation |
+|---|---|---|
+| alpha | \`some_long_column_name_acc_m\`（149 列） | re-layout + columns |
+| beta | none; \`chain_name\`, \`ENT_NAME\` filter | new board |
+| gamma | growth / \`…growth_mode_category_fp\`（193 列） | rows to column groups |
+| delta | item / \`task_pivot_base\`（long table） | pivot |
+| epsilon | sku / \`sku_pivot_base\`（long table） | same |
+
+## C wide table
+| dimension | channel | cumulative | 1–12 | source column |
+|---|---|---|---|---|
+| item count | store | ok | no | \`offline_plus_o2o_project_cnt_acc_m\`；only two periods |
+| item count | all / o2o | no | no | only store |
+| sales | all / store | warn | ok | \`all_sales_amt_1-12m\`、\`offline_plus_o2o_sales_amt_1-12m\`，no cumulative |
+| sales | offline / o2o | no | no | no absolute value; see \`offline/o2o_sales_amt\` |
+| yoy | all / offline | ok | ok | \`*_growth_rate_yoy_acc_m\` + 1–12m |
+
+## D wide table two
+| group | cells | cumulative | monthly | source |
+|---|---|---|---|---|
+| sales ×4 channels | 8 | ok | ok | \`all/store/offline/o2o_sales_amt\` |
+| yoy ×4 channels | 8 | ok | ok | same \`_growth_rate_yoy\` |
+| contribution o2o | 2 | ok | ok | acc + 1–12 |
+| contribution all / store | 4 | ok | no | only \`acc_m\` |
+| contribution offline | 2 | no | no | none |
+
+## E list
+| sheet | column | verdict | note |
+|---|---|---|---|
+| item metric | status, rate, target | ok | pivot of long table |
+| item metric | actual-2026 | no | only yoy rate stored |
+| item metric | monthly average | warn | cumulative / months |
+
+## F list
+| sheet | format | derived | new |
+|---|---|---|---|
+| brief home | monthly sales | cumulative sales | cumulative yoy |
+| brief mode | none | store cumulative | all channels |
+| brief item | rate | status | none |
+
+## G removed
+\`\`\`html
+<style>html{--zz:1}</style>
+\`\`\`
+- item one: distribution buckets.
+- item two: similar-product yoy, 13 columns.
+- item three: weights.
+
+## H risks
+- **Channel split changes the offline definition.**
+- **Contribution denominator.** Formula is \`(cy−ly)/ly_all_mode\`.
+- **Share denominator.** Platform total or category total.`,
 };
 
 // A status note that is one long word with no spaces, in a box narrower than the word. A table cell would grow to the word's width
@@ -285,6 +356,50 @@ response 200 User
 ${fillerEn('B', 1)}
 ${fillerEn('C', 2)}
 `;
+
+// A forest of three trees whose labels hold long words (an IP, an email, a hash): the columns used to be narrower than the words.
+const LONG_TREE = `---
+title: Long tree labels
+cols: 3
+lang: en
+---
+## A Load
+\`\`\`tree
+Exit 1 · 216.36.88.169 | 2 pro100
+  Home 2serein7z@163.com | pro100 · 7d 91% · schedulable
+  Home 2 sriai666@163.com | pro100 · 7d 96% · schedulable
+Exit 2 · 216.36.111.92 | 3 pro100
+  3995719870@qq.com home 1 | pro100 · 7d 0% · schedulable
+  732687813@qq.com | pro100 · 7d 31% · not schedulable
+  token 0123456789abcdef0123456789abcdef0123456789abcdef | 0123456789abcdef0123456789abcdef0123456789abcdef
+Exit 3 · 209.87.95.126 | 2 pro200
+  cyanchan99@qq.com | pro200 · 7d 43% · schedulable
+  cyanchan99@163.com | pro200 · 7d 47% · not schedulable
+\`\`\`
+
+${fillerEn('B', 1)}
+${fillerEn('C', 2)}
+`;
+
+// `cols: 1` sheets: one panel, and three panels. Between the single-column and the two-column breakpoints they stay one column.
+const ONE_COLUMN = {
+  'one-column-single.en': `---
+title: One column
+cols: 1
+lang: en
+---
+## A Panel
+Some text.
+`,
+  'one-column-three.en': `---
+title: One column, three panels
+cols: 1
+lang: en
+---
+${fillerEn('A', 1)}
+${fillerEn('B', 2)}
+${fillerEn('C', 3)}`,
+};
 
 // Everything the checks need, read in the page in one call. A "row" is the set of grid children with the same top edge.
 const MEASURE = `(() => {
@@ -405,6 +520,14 @@ before(() => {
   const longApi = join(tmp, 'drafts', 'long-api.en.md');
   writeFileSync(longApi, LONG_API);
   special['long-api.en'] = render(longApi, 'long-api.en');
+  const longTree = join(tmp, 'drafts', 'long-tree.en.md');
+  writeFileSync(longTree, LONG_TREE);
+  special['long-tree.en'] = render(longTree, 'long-tree.en');
+  for (const [name, text] of Object.entries(ONE_COLUMN)) {
+    const src = join(tmp, 'drafts', `${name}.md`);
+    writeFileSync(src, text);
+    special[name] = render(src, name);
+  }
 });
 
 const launch = async () => {
@@ -676,6 +799,32 @@ test('e2e: a long API target wraps inside its panel instead of sticking out', { 
   }
 });
 
+test('e2e: long words in a tree wrap inside their box and column instead of running into the next one', { skip: SKIP, timeout: 60000 }, async () => {
+  if (!cdp) await launch();
+  const p = special['long-tree.en'];
+  for (const width of [PHONE, 880, DESKTOP]) {
+    await open(p.file, width);
+    if (width > 760) await waitFor(SETTLED, `long-tree.en to lay out at ${width}px`);
+    // The text of every box, list item and note, measured as the text itself: a box's own rectangle does not grow with text that sticks out.
+    const out = await evaluate(`(() => {
+      const out = [];
+      const walker = document.createTreeWalker(document.querySelector('.am-tree'), NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent.trim()) continue;
+        const holder = node.parentElement.closest('.am-tree-box, .am-tree-list li');
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const past = Math.max(...[...range.getClientRects()].map((r) => r.right)) - holder.getBoundingClientRect().right;
+        if (past > 1) out.push(node.textContent.trim() + ' (' + Math.round(past) + 'px)');
+      }
+      const panel = document.querySelector('.am-tree').closest('.am-panel');
+      return { out, panelOverflow: panel.scrollWidth - panel.clientWidth };
+    })()`);
+    assert.deepEqual(out.out, [], `@${width}px: text ends inside its box or list item`);
+    assert.equal(out.panelOverflow, 0, `@${width}px: the panel does not scroll sideways`);
+  }
+});
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const nColumns = "getComputedStyle(document.querySelector('.am-grid')).gridTemplateColumns.split(' ').length";
 const plainGrid = (where, m, columns) => {
@@ -702,6 +851,29 @@ test('e2e: with JavaScript off the sheet keeps its CSS grid', { skip: SKIP, time
   } finally {
     await page('Emulation.setScriptExecutionDisabled', { value: false });
   }
+});
+
+test('e2e: a cols: 1 sheet stays one column at tablet widths, with and without JavaScript', { skip: SKIP, timeout: 60000 }, async () => {
+  if (!cdp) await launch();
+  const wrong = [];
+  for (const scripts of [true, false]) {
+    await page('Emulation.setScriptExecutionDisabled', { value: !scripts });
+    try {
+      for (const name of Object.keys(ONE_COLUMN)) {
+        for (const width of [TABLET, 800]) {
+          await open(special[name].file, width);
+          await sleep(300); // longer than the script's resize delay, so a layout pass has run
+          const m = await measure();
+          if (!m.panelWidths.every((w) => Math.abs(w - m.width) <= 1)) {
+            wrong.push(`${name} @${width}px (${scripts ? 'script' : 'no script'}): panel widths ${m.panelWidths.map(Math.round).join(', ')} in a ${m.width}px grid`);
+          }
+        }
+      }
+    } finally {
+      await page('Emulation.setScriptExecutionDisabled', { value: false });
+    }
+  }
+  assert.deepEqual(wrong, [], 'every panel takes the full grid width');
 });
 
 test('e2e: a late resize or media change cannot lay the page out again between beforeprint and afterprint', { skip: SKIP, timeout: 60000 }, async () => {
@@ -780,6 +952,27 @@ test('e2e: a late image load or a late font load lays the page out again', { ski
   }
 });
 
+test('e2e: a <style> that the layout moves fires load, and that load does not lay the page out again', { skip: SKIP, timeout: 60000 }, async () => {
+  if (!cdp) await launch();
+  const p = special['style-in-column.en'];
+
+  await open(p.file, 1700);
+  await waitFor(SETTLED, 'style-in-column.en to lay out');
+  // Upstream #476 put the style's panel into a column at 1700 px; this fork plans its own rows, so where the panel sits is not
+  // part of the check. A pass moves any panel between the grid and a column, and the element fires load each time it moves, so
+  // the load itself is what this test hands to the page. Only an image may schedule a pass.
+  assert.equal(await evaluate("document.querySelectorAll('.am-grid style').length"), 1, 'the page holds a <style> in a panel');
+  await sleep(RESIZE_DELAY_MS * 3);
+  await evaluate(WATCH);
+  await evaluate(`document.querySelector('.am-grid style').dispatchEvent(new Event('load'))`);
+  await sleep(RESIZE_DELAY_MS * 3);
+  assert.equal(await evaluate('window.__layoutPasses'), 0, 'a style load did not schedule a layout');
+  await evaluate('window.scrollTo(0, 300)');
+  await sleep(RESIZE_DELAY_MS * 6);
+  assert.equal(await evaluate('window.__layoutPasses'), 0, 'no layout pass after the page settled');
+  assert.equal(await evaluate('Math.round(scrollY)'), 300, 'the scroll position stays where the reader put it');
+});
+
 test('e2e: doc pages have no sheet grid and stay untouched', { skip: SKIP, timeout: 60000 }, async () => {
   if (!cdp) await launch();
   const src = join(tmp, 'drafts', 'doc.md');
@@ -811,6 +1004,49 @@ test('e2e: diagram expand button opens lightbox and Escape closes it', { skip: S
 
   await evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
   assert.equal(await evaluate('document.querySelector(".am-lightbox").hasAttribute("hidden")'), true, 'lightbox closes on Escape');
+});
+
+test('e2e: the lightbox diagram is drawn sharp at the zoom the reader chose (#430)', { skip: SKIP, timeout: 60000 }, async () => {
+  if (!cdp) await launch();
+  const tcp = pages.find((x) => x.name === 'tcp');
+  assert.ok(tcp, 'tcp page with diagram');
+  await open(tcp.file, DESKTOP);
+  await waitFor(SETTLED, 'tcp to lay out');
+  await evaluate('document.querySelector(".am-diagram-expand").click()');
+  // Zoom in to the maximum the way a wheel does, then let the compositor settle.
+  await evaluate(`(async () => {
+    const stage = document.querySelector('.am-lightbox-stage');
+    const r = stage.getBoundingClientRect();
+    for (let i = 0; i < 40; i++) {
+      stage.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }));
+      await new Promise((res) => setTimeout(res, 20));
+    }
+    await new Promise((res) => setTimeout(res, 500));
+  })()`);
+  assert.ok(await evaluate('new DOMMatrix(getComputedStyle(document.querySelector(".am-lightbox-canvas")).transform).a') > 4, 'the viewer is zoomed in');
+  const shot = async () => (await page('Page.captureScreenshot', { format: 'png' })).data;
+  const asShown = await shot();
+  // A will-change layer keeps the bitmap it drew at the first scale and stretches it; "auto" makes Chrome draw the SVG again at the current scale.
+  await evaluate(`document.querySelector('.am-lightbox-canvas').style.willChange = 'auto'; new Promise((res) => setTimeout(res, 500))`);
+  const redrawn = await shot();
+  const meanDiff = await evaluate(`(async () => {
+    const pixels = async (b64) => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + b64;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      return ctx.getImageData(0, 0, c.width, c.height).data;
+    };
+    const a = await pixels(${JSON.stringify(asShown)});
+    const b = await pixels(${JSON.stringify(redrawn)});
+    let sum = 0;
+    for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+    return sum / a.length;
+  })()`);
+  assert.ok(meanDiff < 0.5, `the zoomed diagram is already as sharp as a fresh drawing (mean pixel difference ${meanDiff.toFixed(2)})`);
 });
 
 test('e2e: the expand button stays in view when a wide diagram scrolls sideways', { skip: SKIP, timeout: 60000 }, async () => {
@@ -1066,6 +1302,55 @@ for (const [lang, sentences, head] of [
       // No monospace font on a right-to-left page; the sentence takes the font of the page.
       if (rtl) assert.equal(l.font, l.body);
       else assert.notEqual(l.font, l.body);
+    }
+  });
+}
+
+// The toolbar is fixed at the top corner and as wide as its controls (about 540 px, wider with the new-version button). The first line of the
+// header (the colophon, or the title when there is no colophon) must stay clear of it at every width, while a title below the toolbar keeps the
+// full header width. The first line is measured as text (a Range), since its element spans the whole header.
+const BAR_UPDATE = { latest: '0.9.0', current: '0.5.0', command: 'npx skills update answer-me-with-html -y' };
+const LONG_TITLE = 'Account tiers and the load on every exit across the whole fleet this week, what changed since last week, and what to do next about it';
+const FIRST_LINE = `(() => {
+  const bar = document.querySelector('.am-toolbar').getBoundingClientRect();
+  const lines = (el) => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].filter((x) => x.width > 0); };
+  const first = document.querySelector('.am-colophon') ?? document.querySelector('.am-head h1');
+  const title = lines(document.querySelector('.am-head h1'));
+  const head = document.querySelector('.am-head').getBoundingClientRect();
+  return {
+    hits: lines(first).filter((r) => r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top).map((r) => [r.left, r.right, r.top, r.bottom].map(Math.round)),
+    bar: [bar.left, bar.right, bar.top, bar.bottom].map(Math.round),
+    headWidth: head.width,
+    widest: Math.max(...title.map((r) => r.width)),
+    titleTop: Math.min(...title.map((r) => r.top)),
+    barBottom: bar.bottom,
+  };
+})()`;
+const nextFrames = () => evaluate('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
+
+for (const [name, front, options] of [
+  ['a sheet page', 'lang: en\n', { update: BAR_UPDATE }],
+  ['a doc page', 'lang: en\ntemplate: doc\n', { update: BAR_UPDATE }],
+  ['a right-to-left page', 'lang: he\n', { update: BAR_UPDATE }],
+  ['a page without the update button', 'lang: en\n', {}],
+  ['a page with the colophon off', 'lang: en\n', { colophon: false }],
+]) {
+  test(`e2e: the header's first line stays clear of the toolbar at every width (${name})`, { skip: SKIP, timeout: 90000 }, async () => {
+    if (!cdp) await launch();
+    const { html } = renderDoc(`---\ntitle: ${LONG_TITLE}\n${front}---\n## A Note\nText.\n## B Note\nText.\n## C Note\nText.\n`, {}, {}, options);
+    const file = join(tmp, `toolbar-${name.replace(/\W+/g, '-')}.html`);
+    writeFileSync(file, html);
+    for (const width of [390, 760, 761, 800, 900, 1000, 1100, 1440]) {
+      await open(file, width);
+      if (options.update) await waitFor("!document.querySelector('[data-am=update]').hidden", 'the update button');
+      await nextFrames();
+      const m = await evaluate(FIRST_LINE);
+      assert.deepEqual(m.hits, [], `@${width}px: the first line meets the toolbar ${m.bar}`);
+      // With a colophon the title sits below the toolbar and may use the whole header, not the space left of the toolbar.
+      if (options.colophon !== false && width > 760) {
+        assert.ok(m.titleTop >= m.barBottom, `@${width}px: the title starts below the toolbar (${m.titleTop} vs ${m.barBottom})`);
+        assert.ok(m.widest >= m.headWidth - 170, `@${width}px: the title keeps the header width, its widest line is ${Math.round(m.widest)} of ${Math.round(m.headWidth)}`);
+      }
     }
   });
 }
