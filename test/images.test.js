@@ -32,6 +32,21 @@ test('image: an image alone on a line becomes a captioned figure with the file e
   assert.ok(!html.includes('<p><img'));
 });
 
+test('image: a bare image, in a paragraph or a raw html block, still brings the picture viewer', () => {
+  const abs = join(dir, 'shots', 'ui.png');
+  // Text beside the image keeps it inline, so no figure wraps it.
+  const inline = renderDoc(draft(`Before ![an inline shot](${abs}) after.`)).html;
+  assert.ok(!inline.includes('<figure class="am-figure">'), 'the image stays inline');
+  assert.ok(inline.includes('class="am-lightbox"'), 'the viewer arrives for an inline image');
+  const raw = renderDoc(draft(`\`\`\`html\n<div class="shot"><img src="${abs}" alt="raw shot"></div>\n\`\`\``)).html;
+  assert.ok(raw.includes('class="am-lightbox"'), 'the viewer arrives for an image in a raw html block');
+});
+
+test('image: a page with no picture and no diagram carries no viewer shell', () => {
+  const { html } = renderDoc('---\ntitle: Plain\n---\n## Text\nJust words.\n');
+  assert.ok(!html.includes('class="am-lightbox"'));
+});
+
 test('image: the page stays one file; the draft in #am-source keeps the path, not the bytes', () => {
   const abs = join(dir, 'shots', 'ui.png');
   const { html } = renderDoc(draft(`![The login screen](${abs})`));

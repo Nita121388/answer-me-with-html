@@ -245,6 +245,7 @@ For something a diagram cannot show, such as a real screen, use an image that al
 - PNG, JPG, GIF, WebP, AVIF and SVG files up to 5 MB. The file is embedded in the page, so the page stays one file that opens offline. A wide image scales down to its panel.
 - Remote images do not load: the page blocks every remote request, so an `http(s)` or `//` URL shows nothing, and the render warns about it. Save the image and use its local path. `data:` URIs work.
 - The page keeps the path of each image. `am patch` embeds the image again from the file, or from the page when the file has moved.
+- Click a picture, or press Enter or Space on it, to open it at its own pixel size in the viewer the diagrams use. The viewer zooms with the wheel, pans by dragging, and closes on Esc or a click on the backdrop; the caption names it. An image inside a link keeps its link.
 - The tool does not generate images.
 
 Full syntax: `am help image`.

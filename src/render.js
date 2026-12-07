@@ -345,6 +345,10 @@ export const hasSteps = (html) => html.includes('class="am-steps"');
 // A chart (src/components/chart.js) needs its own styles, as a formula needs the math ones.
 export const hasChart = (html) => html.includes('class="am-diagram am-chart"');
 
+// Any picture at all: a figure's image, one in a paragraph, or one a raw html block writes. The page wires all of them to the
+// viewer, so the shell and the wiring agree on one test. Code text arrives escaped (&lt;img), so this finds markup only.
+const hasImageTag = (html) => /<img\b/i.test(html);
+
 // The viewer serves diagrams and images alike: a diagram is cloned as its <svg>, an image as its <img>, and the same pan, zoom,
 // keyboard and close behaviour covers both. The two labels travel with the shell so the dialog can name what it holds.
 function lightboxShell(ui, hasDiagrams, hasImages) {
@@ -417,7 +421,7 @@ ${meta.drag === true ? `<button class="am-btn" type="button" data-am="reset-orde
 ${exporter.button}
 </div>
 ${notice.popover}${exporter.menu}${colophon ? withColophon(body, language) : body}
-${lightboxShell(ui, body.includes('class="am-diagram'), body.includes('class="am-figure'))}${sourceTag(source)}
+${lightboxShell(ui, body.includes('class="am-diagram'), hasImageTag(body))}${sourceTag(source)}
 <script>${script}</script>
 </body>
 </html>

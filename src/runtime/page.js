@@ -260,8 +260,10 @@
 
   // ── Diagram Lightbox & Pan-Zoom Viewer ─────────────
   const diagrams = [...document.querySelectorAll('.am-diagram:not(.am-lightbox-canvas)')];
-  // A picture the reader can enlarge: a figure's image, unless a link already owns that click.
-  const pictures = [...document.querySelectorAll('.am-figure img')].filter((img) => !img.closest('a'));
+  // A picture the reader can enlarge: every image of the page's content, whether it sits in a figure, in a paragraph or in a
+  // raw html block, unless a link already owns that click. The viewer's own clone is never wired.
+  const pictures = [...document.querySelectorAll('.am-figure img, .am-md img, .am-intro img, .am-panel-body img')]
+    .filter((img) => !img.closest('a') && !img.closest('.am-lightbox'));
   const lb = document.querySelector('.am-lightbox');
   if ((diagrams.length || pictures.length) && lb) {
     const backdrop = lb.querySelector('.am-lightbox-backdrop');
@@ -457,11 +459,22 @@
     const expandSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>';
     const imageLabel = lb.getAttribute('data-expand-image') || expandLabel;
     pictures.forEach((img) => {
+      // The page holds its images in full: the ones below the fold can wait for the reader to scroll, and each one decodes off
+      // the layout thread. The attribute is tested, not the property: `loading` already reads "eager" and `decoding` "auto" when
+      // the draft wrote nothing, so ||= would never fire. An attribute the draft wrote wins.
+      if (!img.hasAttribute('loading')) img.loading = 'lazy';
+      if (!img.hasAttribute('decoding')) img.decoding = 'async';
       img.tabIndex = 0;
+      img.classList.add('am-picture');
       img.setAttribute('role', 'button');
       img.setAttribute('aria-label', imageLabel);
       img.title = imageLabel;
-      img.addEventListener('click', () => openPicture(img, img));
+      // A click opens the viewer only: in an ask card, a click on the preview would otherwise pick that option too (src/runtime/reply.js).
+      img.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openPicture(img, img);
+      });
       img.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
