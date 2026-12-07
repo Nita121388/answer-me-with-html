@@ -1,33 +1,33 @@
 {
-  "version": "0.8.0",
+  "version": "0.8.1",
   "en": [
-    "steps: walk a flow, state or tree diagram step by step, with or without code",
-    "The Copy as image button is now an Export menu: copy, download PNG, save as PDF",
-    "am render checks path:line references; canvas, folds and remarks all stay"
+    "Upstream fixes merged: layout loop, limits scale, crossings, export chrome",
+    "Any picture opens the viewer now, not only a figure's image",
+    "A click on an ask preview picture no longer picks that option"
   ],
   "zh": [
-    "steps：把 flow/state/tree 图逐步讲解，带不带代码都行",
-    "「复制为图片」升级为导出菜单：复制、下载 PNG、存 PDF",
-    "am render 核对 路径:行号；画板、折叠、标注全部保留"
+    "合并上游修复：布局死循环、刻度、交叉点、导出外壳",
+    "任何图片都能放大查看，不再只有 figure 里的图",
+    "点 ask 预览里的图片不再顺带选中那个选项"
   ],
   "zh-Hant": [
-    "steps：把 flow/state/tree 圖逐步講解，帶不帶程式碼都行",
-    "「複製為圖片」升級為匯出選單：複製、下載 PNG、存 PDF",
-    "am render 核對 路徑:行號；畫板、摺疊、標註全部保留"
+    "合併上游修復：版面死迴圈、刻度、交叉點、匯出外殼",
+    "任何圖片都能放大查看，不再只有 figure 裡的圖",
+    "點 ask 預覽裡的圖片不再順帶選中那個選項"
   ],
   "ja": [
-    "steps：flow/state/tree の図をコードあり・なしで順に説明します",
-    "「画像としてコピー」は書き出しメニューに：コピー、PNG、PDF",
-    "am render が パス:行番号 を確認。キャンバスや折りたたみも残ります"
+    "上流の修正を統合：レイアウトの無限再計算、目盛り、交差、書き出し",
+    "figure 以外の画像も拡大表示で開けます",
+    "ask のプレビュー内の画像を押しても選択されません"
   ],
   "he": [
-    "steps: הסבר תרשים flow/state/tree שלב אחר שלב, עם קוד ובלעדיו",
-    "כפתור ההעתקה כתמונה הפך לתפריט ייצוא: העתקה, PNG, PDF",
-    "am render בודק הפניות נתיב:שורה; הלוח והקיפולים נשארים"
+    "מיזוג תיקוני במעלה: לולאת פריסה, קנה מידה, צליבות, ייצוא",
+    "כל תמונה נפתחת לצפייה, לא רק תמונה בתוך figure",
+    "לחיצה על תמונה בתצוגה המקדימה של ask לא בוחרת אפשרות"
   ],
   "tr": [
-    "steps: bir flow/state/tree diyagramını adım adım anlatır",
-    "Görsel kopyalama düğmesi dışa aktarma menüsü oldu: PNG, PDF",
-    "am render yol:satır başvurularını denetler; pano ve katlamalar kalır"
+    "Üst kaynaktan birleştirilen düzeltmeler: yerleşim, ölçek, kesişim",
+    "Artık yalnız figure içindeki değil, her görsel büyütülerek açılır",
+    "ask önizlemesindeki görsele tıklamak seçenek seçmez"
   ]
 }
