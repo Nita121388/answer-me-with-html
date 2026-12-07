@@ -80,6 +80,7 @@ theme: auto            # auto (default): paper for the doc template or text only
 title: Page title      # or use "# Title" as the first line of the body
 subtitle: Subtitle     # optional
 file: tcp-handshake    # optional: the file name, ASCII letters and digits; use it when the title has few or none
+icon: 🧪              # optional: one emoji as the browser tab icon; no image file, the page carries it
 cols: 3                # number of sheet grid columns, default 3
 style: 80              # STE check strictness: off | 80 (default, warn only) | strict (no page if it fails)
 mode: auto             # auto follows the system | light | dark
@@ -188,6 +189,7 @@ const VIDEO_FORMAT = `Video draft format (am video)
 title: TCP three-way handshake
 subtitle: Why three steps      # optional, subtitle on the title card
 file: tcp-handshake            # optional: the file name, as in a page draft
+icon: 🧪                      # optional: one emoji as the browser tab icon, as in a page draft
 theme: blueprint               # blueprint: drawing style (auto picks it; follows the theme in am config) | shadcn: cards | 3b1b: dark
 mode: light                    # light | dark (blueprint + dark is a dark-blue drawing)
 ---

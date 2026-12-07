@@ -125,6 +125,7 @@ theme: auto         # auto (default): paper for doc or text-only drafts, bluepri
 title: Title
 subtitle: One-line summary     # optional
 file: tcp-handshake # when the title has few or no English letters: a short English name for the file
+icon: 🧪            # one emoji as the browser tab icon (optional)
 cols: 3             # most columns in a sheet row (a whole number), default 3
 collapse: false     # true folds every panel: the reader clicks its head to open and close it (print always opens them)
 drag: false         # true puts a grip in every panel head: the reader reorders the panels, and the sheet re-plans the new order

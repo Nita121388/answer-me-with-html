@@ -38,6 +38,29 @@ test('render: outputs a complete single-file HTML with theme attributes and view
   assert.equal(meta.template, 'sheet');
 });
 
+test('render: icon: becomes the tab favicon as a data: URI, and icon: does not show in the meta line', () => {
+  const { html } = renderDoc('---\ntitle: T\nicon: 🧪\nauthor: Cyan\n---\n## A one\nText.\n');
+  const link = html.match(/<link rel="icon" href="([^"]+)">/)[1];
+  assert.ok(link.startsWith('data:image/svg+xml,'), link);
+  assert.match(decodeURIComponent(link.slice('data:image/svg+xml,'.length)), /<text[^>]*>🧪<\/text>/);
+  // Still one file with no request: every <link> on the page points at a data: URI.
+  assert.doesNotMatch(html, /<link[^>]+href="(?!data:)/);
+  const head = html.match(/<header class="am-head">[\s\S]*?<\/header>/)[0];
+  assert.match(head, /Cyan/);
+  assert.doesNotMatch(head, /🧪/);
+});
+
+test('render: without icon: there is no favicon link; a word or a second character is refused', () => {
+  assert.doesNotMatch(renderDoc('---\ntitle: T\n---\n## A one\nText.\n').html, /rel="icon"/);
+  assert.doesNotMatch(renderDoc('---\ntitle: T\nicon:\n---\n## A one\nText.\n').html, /rel="icon"/, 'an empty icon is no icon');
+  for (const icon of ['abc', '🧪🧪', 'A B']) {
+    assert.throws(() => renderDoc(`---\nicon: ${icon}\n---\n## A one\nText.\n`), (e) => e instanceof ParseError && /icon must be one character/.test(e.message));
+  }
+  // One grapheme cluster as the reader sees it: a ZWJ family and a flag pass.
+  assert.match(renderDoc('---\nicon: 👨‍👩‍👧‍👦\n---\n## A one\nText.\n').html, /rel="icon"/);
+  assert.match(renderDoc('---\nicon: 🇨🇳\n---\n## A one\nText.\n').html, /rel="icon"/);
+});
+
 test('render: zero external dependencies, no scripts, styles or fonts loaded over http(s)', () => {
   const { html } = renderDoc(SRC);
   assert.doesNotMatch(html, /<script[^>]+src=/);

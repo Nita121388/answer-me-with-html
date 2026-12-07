@@ -110,6 +110,18 @@ export function parseDocLoose(source, { defaults = {}, choices = {} } = {}) {
 
 const sourceLines = (source) => String(source).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
 
+// An icon is drawn in the tab as one <text> of a 100-unit SVG, so it must be one character: an emoji such as 🧪, 🏴‍☠️ or 🇨🇳.
+// Intl.Segmenter counts what a reader sees as one character, so a ZWJ sequence counts once and `ab` or a word does not pass.
+// The fallback counts code points, which is stricter, for a runtime without it (the website renders drafts in a browser too).
+// The length cap uses UTF-16 units and no Node API: src/parse.js also runs in the website's browser engine (site/build.mjs).
+const ICON_MAX_UNITS = 24; // a family emoji with skin tones stays under this
+function oneCharacter(value) {
+  const text = String(value).trim();
+  if (!text) return true; // an empty icon: no favicon
+  const clusters = typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)] : [...text];
+  return clusters.length === 1 && text.length <= ICON_MAX_UNITS;
+}
+
 // A key is letters of any script (a Hebrew or Chinese key such as `עודכן` shows in the meta row as written), digits, _ and -,
 // and may hold single spaces between words.
 const FRONT_ENTRY = /^([\p{L}\p{M}\p{N}_-]+(?: [\p{L}\p{M}\p{N}_-]+)*)\s*:\s*(.*)$/u;
@@ -147,6 +159,9 @@ function parseFrontmatter(lines, base, allowed) {
   for (const [key, { value, line }] of Object.entries(entries)) {
     const fraction = fractionalCount(key, value, line, META_COUNTS);
     if (fraction) throw fraction;
+    if (key === 'icon' && !oneCharacter(value)) {
+      throw new ParseError(`icon must be one character (an emoji such as 🧪); it is drawn in the browser tab, not in the page`, line);
+    }
     // A width is a preset or a pixel count: 'wide', 'full', or 700 to 2400.
     const pxWidth = key === 'width' && /^\d+$/.test(String(value)) && Number(value) >= 400 && Number(value) <= 2400;
     if (allowed[key] && !pxWidth && !allowed[key].includes(String(value))) {

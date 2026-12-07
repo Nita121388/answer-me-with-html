@@ -446,6 +446,12 @@ test('renderVideo: the title duration carries to 1:00, not 0:60', async () => {
   assert.match(r.html, /DURATION<\/b><span>1:00<\/span>/);
 });
 
+test('renderVideo: icon: becomes the tab favicon, and the page still loads nothing over http(s)', async () => {
+  const r = await renderVideo(`---\ntitle: Icon\nicon: 🧪\n---\n## S\n\`\`\`flow\nA -> B\n\`\`\`\n> beat\n`);
+  assert.match(r.html, /<link rel="icon" href="data:image\/svg\+xml,[^"]*%F0%9F%A7%AA/);
+  assert.doesNotMatch(r.html, /<link[^>]+href="(?!data:)/);
+});
+
 test('renderVideo: without voice, the player page uses estimated durations with all scenes and data', async () => {
   const r = await renderVideo(SRC);
   assert.equal(r.wav, null);

@@ -20,6 +20,7 @@ import { checkRefs } from './refs.js';
 import { isolateLtrRuns } from './bidi.js';
 import { hasMath } from './math.js';
 import { cspMeta } from './csp.js';
+import { iconLink } from './icon.js';
 import { renderPanel } from './steps-panel.js';
 
 
@@ -396,6 +397,7 @@ ${rootTag(root)}
 ${cspMeta([script], { live: true, blob: meta.template === 'canvas' })}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="Answer me with HTML ${VERSION}">
+${iconLink(meta.icon)}
 <title>${esc(meta.title || 'Answer me with HTML')}</title>
 <style>
 ${pageCss(embedded, { diff: body.includes('class="am-codeblock am-codeblock--diff"'), delta: hasDelta(body), rtl: language.dir === 'rtl', math: hasMath(body), chart: hasChart(body), canvas: meta.template === 'canvas', steps: hasSteps(body), table: interactiveTable, update: Boolean(update), closeAfter, scale })}
