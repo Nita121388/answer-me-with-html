@@ -952,15 +952,21 @@ test('e2e: a late image load or a late font load lays the page out again', { ski
   }
 });
 
-test('e2e: a <style> in a panel that the layout moves into a column does not lay the page out again and again', { skip: SKIP, timeout: 60000 }, async () => {
+test('e2e: a <style> that the layout moves fires load, and that load does not lay the page out again', { skip: SKIP, timeout: 60000 }, async () => {
   if (!cdp) await launch();
   const p = special['style-in-column.en'];
 
   await open(p.file, 1700);
   await waitFor(SETTLED, 'style-in-column.en to lay out');
-  assert.ok(await evaluate("!!document.querySelector('.am-col style')"), 'the panel with the <style> sits in a column, as in the issue');
+  // Upstream #476 put the style's panel into a column at 1700 px; this fork plans its own rows, so where the panel sits is not
+  // part of the check. A pass moves any panel between the grid and a column, and the element fires load each time it moves, so
+  // the load itself is what this test hands to the page. Only an image may schedule a pass.
+  assert.equal(await evaluate("document.querySelectorAll('.am-grid style').length"), 1, 'the page holds a <style> in a panel');
   await sleep(RESIZE_DELAY_MS * 3);
   await evaluate(WATCH);
+  await evaluate(`document.querySelector('.am-grid style').dispatchEvent(new Event('load'))`);
+  await sleep(RESIZE_DELAY_MS * 3);
+  assert.equal(await evaluate('window.__layoutPasses'), 0, 'a style load did not schedule a layout');
   await evaluate('window.scrollTo(0, 300)');
   await sleep(RESIZE_DELAY_MS * 6);
   assert.equal(await evaluate('window.__layoutPasses'), 0, 'no layout pass after the page settled');
