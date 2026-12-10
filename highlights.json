@@ -1,33 +1,27 @@
 {
-  "version": "0.8.1",
+  "version": "0.8.2",
   "en": [
-    "Upstream fixes merged: layout loop, limits scale, crossings, export chrome",
-    "Any picture opens the viewer now, not only a figure's image",
-    "A click on an ask preview picture no longer picks that option"
+    "A draft that forgets an icon: now renders with a default tab icon",
+    "An explicitly empty icon: still turns the icon off"
   ],
   "zh": [
-    "合并上游修复：布局死循环、刻度、交叉点、导出外壳",
-    "任何图片都能放大查看，不再只有 figure 里的图",
-    "点 ask 预览里的图片不再顺带选中那个选项"
+    "没写图标的稿件也会渲染出默认标签页图标",
+    "显式写空的 icon: 仍然表示不要图标"
   ],
   "zh-Hant": [
-    "合併上游修復：版面死迴圈、刻度、交叉點、匯出外殼",
-    "任何圖片都能放大查看，不再只有 figure 裡的圖",
-    "點 ask 預覽裡的圖片不再順帶選中那個選項"
+    "沒寫圖示的稿件也會渲染出預設分頁圖示",
+    "顯式寫空的 icon: 仍然表示不要圖示"
   ],
   "ja": [
-    "上流の修正を統合：レイアウトの無限再計算、目盛り、交差、書き出し",
-    "figure 以外の画像も拡大表示で開けます",
-    "ask のプレビュー内の画像を押しても選択されません"
+    "icon を書き忘れたページにも既定のタブアイコンが付きます",
+    "空の icon: は引き続きアイコンなしを意味します"
   ],
   "he": [
-    "מיזוג תיקוני במעלה: לולאת פריסה, קנה מידה, צליבות, ייצוא",
-    "כל תמונה נפתחת לצפייה, לא רק תמונה בתוך figure",
-    "לחיצה על תמונה בתצוגה המקדימה של ask לא בוחרת אפשרות"
+    "דף ששכח סמל מקבל כעת סמל לשונית ברירת מחדל",
+    "icon: ריק במפורש עדיין משמעו ללא סמל"
   ],
   "tr": [
-    "Üst kaynaktan birleştirilen düzeltmeler: yerleşim, ölçek, kesişim",
-    "Artık yalnız figure içindeki değil, her görsel büyütülerek açılır",
-    "ask önizlemesindeki görsele tıklamak seçenek seçmez"
+    "Simgeyi unutan sayfa artık varsayılan bir sekme simgesi alır",
+    "Boş bırakılan icon: yine simge yok demektir"
   ]
 }

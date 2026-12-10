@@ -50,9 +50,13 @@ test('render: icon: becomes the tab favicon as a data: URI, and icon: does not s
   assert.doesNotMatch(head, /🧪/);
 });
 
-test('render: without icon: there is no favicon link; a word or a second character is refused', () => {
-  assert.doesNotMatch(renderDoc('---\ntitle: T\n---\n## A one\nText.\n').html, /rel="icon"/);
-  assert.doesNotMatch(renderDoc('---\ntitle: T\nicon:\n---\n## A one\nText.\n').html, /rel="icon"/, 'an empty icon is no icon');
+test('render: without icon: the page carries the default 📄 favicon; an explicitly empty icon: opts out; a word or a second character is refused', () => {
+  const link = (source) => renderDoc(source).html.match(/<link rel="icon" href="([^"]+)">/)?.[1];
+  const fallback = link('---\ntitle: T\n---\n## A one\nText.\n');
+  assert.ok(fallback, 'a draft that names no icon still gets a tab icon');
+  assert.match(decodeURIComponent(fallback.slice('data:image/svg+xml,'.length)), /<text[^>]*>📄<\/text>/);
+  assert.equal(fallback, link('---\ntitle: T\nicon: 📄\n---\n## A one\nText.\n'), 'the fallback is the same icon as writing icon: 📄');
+  assert.doesNotMatch(renderDoc('---\ntitle: T\nicon:\n---\n## A one\nText.\n').html, /rel="icon"/, 'an explicitly empty icon turns the icon off');
   for (const icon of ['abc', '🧪🧪', 'A B']) {
     assert.throws(() => renderDoc(`---\nicon: ${icon}\n---\n## A one\nText.\n`), (e) => e instanceof ParseError && /icon must be one character/.test(e.message));
   }
@@ -64,7 +68,8 @@ test('render: without icon: there is no favicon link; a word or a second charact
 test('render: zero external dependencies, no scripts, styles or fonts loaded over http(s)', () => {
   const { html } = renderDoc(SRC);
   assert.doesNotMatch(html, /<script[^>]+src=/);
-  assert.doesNotMatch(html, /<link[^>]+href=/);
+  // The favicon link is a data: URI, so it counts as inside the one file.
+  assert.doesNotMatch(html, /<link[^>]+href="(?!data:)/);
   assert.doesNotMatch(html, /@import|url\(\s*['"]?https?:/);
 });
 
@@ -351,7 +356,7 @@ Bob --> Alice: reply
   assert.doesNotMatch(html, /\.am-lightbox-bar\b/);
   assert.doesNotMatch(html, /\.am-lightbox-scale\b/);
   assert.doesNotMatch(html, /<script[^>]+src=/);
-  assert.doesNotMatch(html, /<link[^>]+href=/);
+  assert.doesNotMatch(html, /<link[^>]+href="(?!data:)/);
   assert.match(html, /@media print\s*\{[^}]*\.am-diagram-expand/);
   assert.match(html, /@media print\s*\{[^}]*\.am-lightbox/);
   assert.match(html, /display:\s*none\s*!important/);

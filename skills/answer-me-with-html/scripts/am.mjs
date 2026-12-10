@@ -33,7 +33,7 @@ import { parseArgs } from "node:util";
 import { readFileSync as readFileSync11, writeFileSync as writeFileSync8, mkdirSync as mkdirSync6, existsSync as existsSync8, rmSync as rmSync7, statSync as statSync7, chmodSync as chmodSync2, openSync as openSync2, closeSync as closeSync2 } from "node:fs";
 
 // src/assets.js
-var VERSION = "0.8.1";
+var VERSION = "0.8.2";
 var BASE_CSS = `/* Answer me with HTML base \u2014 uses theme variables only, never hard-coded colors (theme tokens and decorations: themes/{name}.js). Exception: the var() fallbacks of diagrams (flow / sequence) equal the blueprint light tokens, guarded by a test. */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -12037,8 +12037,9 @@ function cspMeta(scripts, { live = false, blob = false } = {}) {
 
 // src/icon.js
 var iconSvg = (icon) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y=".9em" font-size="90" text-anchor="middle">${esc(icon)}</text></svg>`;
+var DEFAULT_ICON = "\u{1F4C4}";
 function iconLink(icon) {
-  const text2 = String(icon ?? "").trim();
+  const text2 = icon === void 0 || icon === null ? DEFAULT_ICON : String(icon).trim();
   if (!text2) return "";
   return `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(iconSvg(text2))}">`;
 }
@@ -15382,7 +15383,7 @@ theme: auto            # auto (default): paper for the doc template or text only
 title: Page title      # or use "# Title" as the first line of the body
 subtitle: Subtitle     # optional
 file: tcp-handshake    # optional: the file name, ASCII letters and digits; use it when the title has few or none
-icon: \u{1F9EA}              # optional: one emoji as the browser tab icon; no image file, the page carries it
+icon: \u{1F9EA}              # one emoji as the browser tab icon; no image file, the page carries it \u2014 none written: \u{1F4C4}, an empty icon: no icon
 cols: 3                # number of sheet grid columns, default 3
 style: 80              # STE check strictness: off | 80 (default, warn only) | strict (no page if it fails)
 mode: auto             # auto follows the system | light | dark
@@ -15486,7 +15487,7 @@ var VIDEO_FORMAT = `Video draft format (am video)
 title: TCP three-way handshake
 subtitle: Why three steps      # optional, subtitle on the title card
 file: tcp-handshake            # optional: the file name, as in a page draft
-icon: \u{1F9EA}                      # optional: one emoji as the browser tab icon, as in a page draft
+icon: \u{1F9EA}                      # one emoji as the browser tab icon, as in a page draft \u2014 none written: \u{1F4C4}, an empty icon: no icon
 theme: blueprint               # blueprint: drawing style (auto picks it; follows the theme in am config) | shadcn: cards | 3b1b: dark
 mode: light                    # light | dark (blueprint + dark is a dark-blue drawing)
 ---

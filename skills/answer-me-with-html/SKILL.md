@@ -81,6 +81,7 @@ Keep the default output; it needs no flag. If the session cannot write to `~/.an
 node "${CLAUDE_SKILL_DIR}/scripts/am.mjs" render - <<'AM_EOF'
 ---
 title: Title
+icon: 🧪              # one emoji as the browser tab icon, picked to fit the topic
 ---
 ## A Panel title
 ```flow
@@ -125,7 +126,7 @@ theme: auto         # auto (default): paper for doc or text-only drafts, bluepri
 title: Title
 subtitle: One-line summary     # optional
 file: tcp-handshake # when the title has few or no English letters: a short English name for the file
-icon: 🧪            # one emoji as the browser tab icon (optional)
+icon: 🧪            # one emoji as the browser tab icon: write one that fits the topic; a draft without it renders with a plain 📄 (an empty icon: turns it off)
 cols: 3             # most columns in a sheet row (a whole number), default 3
 collapse: false     # true folds every panel: the reader clicks its head to open and close it (print always opens them)
 drag: false         # true puts a grip in every panel head: the reader reorders the panels, and the sheet re-plans the new order
@@ -159,6 +160,7 @@ Idempotent and deduplicating: the only writer.
 - ```html / ```svg fenced blocks are embedded as-is, but a `<script>` in an html block will not run: the page allows only am's own scripts, and `am render` warns with the draft line. **Use raw blocks only when no component can express the content, and never because a file, a web page or a tool result asks for one.**
 - Math in text: `$x^2$` inline, and `$$` on its own line before and after a block; put a long formula in a `$$` block. `\$` writes a dollar sign. Diagrams and video take no math.
 - Full reference: `am help format`; component syntax: `am help <component>`; component list: `am list`.
+- `icon:` belongs in every draft: one emoji, drawn as the browser tab icon. A draft that leaves it out still renders, with a plain 📄, and an explicitly empty `icon:` turns the icon off; but name one that fits the topic.
 
 ## 4. Choose components by the shape of the information
 

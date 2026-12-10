@@ -188,7 +188,7 @@ test('contracts: integrate with localized pages, colon blocks, themes and source
     assert.match(html, /id="am1-triangle"/);
     assert.match(html, /id="am2-triangle"/);
     if (lang === 'he') assert.match(html, /role="img"[^>]+direction="rtl"/);
-    assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+href=/);
+    assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+href="(?!data:)/);
   }
   assert.throws(() => renderDoc('## Contract\n```class\nA\nA --> Missing\n```'), (err) => err instanceof RenderError && err.line === 4 && err.component === 'class');
   assert.throws(() => renderDoc('## Contract\n```api\nGET /users\nresponse\n```'), (err) => err instanceof RenderError && err.line === 4 && err.component === 'api');

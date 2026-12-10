@@ -11,7 +11,7 @@ theme: auto            # auto (default) picks paper for long text, blueprint for
 title: Page title
 subtitle: One line
 file: tcp-handshake    # the file name, when the title has few or no ASCII letters (see Output)
-icon: 🧪               # optional: one emoji as the browser tab icon; the page carries it as a data: URI, no image file
+icon: 🧪               # one emoji as the browser tab icon; the page carries it as a data: URI, no image file — none written: 📄, an empty icon: no icon
 cols: 3                # columns for sheet (a whole number)
 outline: right         # doc with 3 or more sections: the side of the outline rail, left or right (default right)
 source: RFC 9293       # any other field shows under the title
