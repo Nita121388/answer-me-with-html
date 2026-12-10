@@ -242,6 +242,8 @@ SYN_RCVD -> *ESTABLISHED: 收 ACK
 
 ## 特性
 
+全部功能一页看完：[docs/intro/intro.md](docs/intro/intro.md) 是一份草稿，每个板块都用它所讲的组件当场示范。用 `am render` 渲染，或直接打开 `docs/intro/intro.html`。
+
 - **版面由代码计算:** 面板位置和图形坐标都是算出来的，不靠模型猜。文字不会被截断，网格里也不会留空洞。
 - **出错能自己改:** 稿件写错时，CLI 会给出行号、组件名和一段正确示例。Agent 照着改一次就行。
 - **三套主题:** blueprint 是图纸风，shadcn 是卡片风，paper 适合读长文。默认由 CLI 按内容自动选：长文用 paper，有图表用 blueprint。三套都带亮色和暗色，页面上可以用下拉框随时切换，也可以添加你自己的主题，或者从[主题库](https://answer-me-with-html.com/zh/themes/)里取一个。

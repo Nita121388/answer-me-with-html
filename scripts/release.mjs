@@ -27,6 +27,12 @@ for (const f of FILES) {
   writeFileSync(url, `${JSON.stringify(next, null, 2)}\n`);
 }
 execFileSync('npm', ['run', 'build', '--silent'], { cwd: fileURLToPath(ROOT), stdio: 'inherit', shell: process.platform === 'win32' });
+// The intro tour pages carry the version in their colophon, so re-render them with the fresh bundle (skip silently if a draft is absent).
+for (const [draft, out] of [['docs/intro/intro.md', 'docs/intro/intro.html'], ['docs/intro/intro.en.md', 'docs/intro/intro.en.html']]) {
+  if (existsSync(new URL(draft, ROOT))) {
+    execFileSync('node', ['skills/answer-me-with-html/scripts/am.mjs', 'render', draft, '-o', out, '--no-open'], { cwd: fileURLToPath(ROOT), stdio: 'inherit' });
+  }
+}
 console.log(`✓ ${current} → ${version}: ${FILES.length} manifests updated, bundle rebuilt. Next: npm test, then commit and open a PR.`);
 // highlights.json is written by hand: the new-version popover shows it to users of older versions (test/highlights.test.js checks it).
 const highlights = JSON.parse(readFileSync(new URL('highlights.json', ROOT), 'utf8')).version;
