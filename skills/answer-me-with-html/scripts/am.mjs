@@ -30,7 +30,7 @@ var init_temml = __esm({
 
 // src/cli.js
 import { parseArgs } from "node:util";
-import { readFileSync as readFileSync11, writeFileSync as writeFileSync8, mkdirSync as mkdirSync6, existsSync as existsSync8, rmSync as rmSync7, statSync as statSync7, chmodSync as chmodSync2, openSync as openSync2, closeSync as closeSync2 } from "node:fs";
+import { readFileSync as readFileSync12, writeFileSync as writeFileSync8, mkdirSync as mkdirSync6, existsSync as existsSync9, rmSync as rmSync7, statSync as statSync7, chmodSync as chmodSync2, openSync as openSync2, closeSync as closeSync2 } from "node:fs";
 
 // src/assets.js
 var VERSION = "0.8.2";
@@ -14497,17 +14497,21 @@ var sameDirectory = (a, b2) => {
 var isPath = (value) => value.includes("/") || value.includes("\\");
 
 // src/housekeeping.js
-import { readdirSync as readdirSync3, lstatSync as lstatSync4, rmSync as rmSync5, readFileSync as readFileSync9 } from "node:fs";
+import { readdirSync as readdirSync3, lstatSync as lstatSync4, rmSync as rmSync5, readFileSync as readFileSync10 } from "node:fs";
 import { join as join12, basename as basename4, resolve as resolve6, relative as relative3, isAbsolute as isAbsolute5, sep as sep4 } from "node:path";
 
 // src/update.js
 import { spawn as spawn4 } from "node:child_process";
+import { existsSync as existsSync7, readFileSync as readFileSync9 } from "node:fs";
 var UPDATE = Object.freeze({
   checkEveryDays: 1,
   hintEveryDays: 3,
   timeoutMs: 5e3,
-  url: "https://raw.githubusercontent.com/QingYunA/answer-me-with-html/main/package.json",
-  highlightsUrl: "https://raw.githubusercontent.com/QingYunA/answer-me-with-html/main/highlights.json"
+  // Fork-local: this repo is Nita's fork of QingYunA/answer-me-with-html. The reminder compares against the fork's own
+  // remote, so users of this fork hear about the fork's releases; the upstream remote would stay silent (the fork runs ahead
+  // of it) or, once ahead, suggest updating straight to upstream and losing the fork features.
+  url: "https://raw.githubusercontent.com/Nita121388/answer-me-with-html/main/package.json",
+  highlightsUrl: "https://raw.githubusercontent.com/Nita121388/answer-me-with-html/main/highlights.json"
 });
 var HIGHLIGHTS = Object.freeze({ lines: 3, chars: 80 });
 var LANGUAGE_ID = /^[a-z]{2,3}(-[A-Za-z]{2,8})*$/;
@@ -14526,10 +14530,20 @@ var UPDATE_COMMANDS = Object.freeze({
   skills: "npx skills update answer-me-with-html -y",
   dsh: "dsh plugin --profile <profile> up <package>"
 });
+function deployRoot(scriptPath = "") {
+  const root = scriptPath.replace(/[\\/]scripts[\\/][^\\/]+$/, "");
+  if (root === scriptPath || !existsSync7(`${root}/VERSION.txt`)) return null;
+  try {
+    return readFileSync9(`${root}/VERSION.txt`, "utf8").startsWith("answer-me-with-html - production install") ? root : null;
+  } catch {
+    return null;
+  }
+}
 function installMethod(scriptPath = "") {
   if (/[\\/]\.claude[\\/]plugins[\\/]/.test(scriptPath)) return "plugin";
   if (/[\\/]bin[\\/]am\.js$/.test(scriptPath)) return "repo";
   if (/[\\/]\.dsh[\\/]profiles[\\/][^\\/]+[\\/]node_modules[\\/]/.test(scriptPath)) return "dsh";
+  if (deployRoot(scriptPath)) return "deploy";
   return "skills";
 }
 var DSH_PATH = /[\\/]\.dsh[\\/]profiles[\\/]([^\\/]+)[\\/]node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)/;
@@ -14548,6 +14562,7 @@ function updateCommand(scriptPath = "") {
   }
   if (method === "repo") return `run ${UPDATE_COMMANDS.repo} in the answer-me-with-html repository`;
   if (method === "dsh") return `run ${dshUpdateCommand(scriptPath)}`;
+  if (method === "deploy") return `run ${deployRoot(scriptPath)}\\update.cmd in a terminal (it rebuilds this deployment from the fork's source repo)`;
   return `run ${UPDATE_COMMANDS.skills}`;
 }
 var updateEnabled = (env, config) => !(config.update_check === false || env.CI || env.AM_NO_UPDATE_CHECK);
@@ -14559,7 +14574,8 @@ function updateHint(state, current, scriptPath, now = Date.now()) {
 function pageUpdate(state, current, scriptPath, env, config) {
   if (!updateEnabled(env, config) || !newer(state.latestVersion, current)) return null;
   const highlights = parseHighlights({ ...state.latestHighlights, version: state.latestVersion }, state.latestVersion);
-  const command = installMethod(scriptPath) === "dsh" ? dshUpdateCommand(scriptPath) : UPDATE_COMMANDS[installMethod(scriptPath)];
+  const method = installMethod(scriptPath);
+  const command = method === "dsh" ? dshUpdateCommand(scriptPath) : method === "deploy" ? `${deployRoot(scriptPath)}\\update.cmd` : UPDATE_COMMANDS[method];
   return { latest: state.latestVersion, current, command, highlights };
 }
 function shouldCheckUpdate(state, env, config, now = Date.now()) {
@@ -14569,7 +14585,7 @@ function shouldCheckUpdate(state, env, config, now = Date.now()) {
 function spawnUpdateCheck(home, scriptPath) {
   writeState(home, { lastUpdateCheck: Date.now() });
   try {
-    spawn4(process.execPath, [scriptPath, "__update-check"], { detached: true, stdio: "ignore", env: { ...process.env, AM_HOME: home } }).on("error", () => {
+    spawn4(process.execPath, [scriptPath, "__update-check"], { detached: true, stdio: "ignore", env: { ...process.env, AM_HOME: home, NODE_USE_ENV_PROXY: "1" } }).on("error", () => {
     }).unref();
   } catch {
   }
@@ -14662,7 +14678,7 @@ function clean2(home, { days = CLEAN.days, all = false, dryRun = false, now = Da
     if (!f2.path.endsWith(".json")) return f2.mtime < now - HOUR;
     if (all || f2.mtime < cutoff) return true;
     try {
-      const file = JSON.parse(readFileSync9(f2.path, "utf8"))?.file;
+      const file = JSON.parse(readFileSync10(f2.path, "utf8"))?.file;
       return typeof file !== "string" || gone.has(join12(pages, file)) || !lstatSync4(join12(pages, file)).isFile();
     } catch {
       return true;
@@ -14772,7 +14788,7 @@ import { connect as connect2, isIP } from "node:net";
 import { spawnSync as spawnSync3 } from "node:child_process";
 import { networkInterfaces, uptime } from "node:os";
 import { createHmac, createHash as createHash3, randomBytes, timingSafeEqual } from "node:crypto";
-import { readFileSync as readFileSync10, writeFileSync as writeFileSync7, renameSync as renameSync5, rmSync as rmSync6, mkdirSync as mkdirSync5, watch, lstatSync as lstatSync5, existsSync as existsSync7, openSync, fstatSync, closeSync, linkSync, constants as fsConstants } from "node:fs";
+import { readFileSync as readFileSync11, writeFileSync as writeFileSync7, renameSync as renameSync5, rmSync as rmSync6, mkdirSync as mkdirSync5, watch, lstatSync as lstatSync5, existsSync as existsSync8, openSync, fstatSync, closeSync, linkSync, constants as fsConstants } from "node:fs";
 import { lstat, realpath, readFile, stat } from "node:fs/promises";
 import { join as join13, resolve as resolve7, dirname as dirname4, basename as basename5, sep as sep5 } from "node:path";
 var DEFAULT_PORT = 8765;
@@ -14815,7 +14831,7 @@ function publicUrlOrigin(input) {
 var TAILSCALE_APP = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
 function readTailscaleStatus(run2 = (cmd) => spawnSync3(cmd, ["status", "--json"], { encoding: "utf8", timeout: 5e3, env: { ...process.env, TAILSCALE_BE_CLI: "1" } })) {
   let result = run2("tailscale");
-  if (result.error?.code === "ENOENT" && process.platform === "darwin" && existsSync7(TAILSCALE_APP)) result = run2(TAILSCALE_APP);
+  if (result.error?.code === "ENOENT" && process.platform === "darwin" && existsSync8(TAILSCALE_APP)) result = run2(TAILSCALE_APP);
   if (result.error?.code === "ENOENT") {
     throw new ServeError("--tailscale needs the tailscale CLI: install Tailscale (https://tailscale.com/download) and make sure `tailscale` is on PATH");
   }
@@ -14878,7 +14894,7 @@ function loadSecret(secretFile) {
       const mode = fstatSync(fd);
       if (!mode.isFile()) throw new ServeError("--secret-file must be a regular file");
       if (process.platform !== "win32" && mode.mode & 36) throw new ServeError("--secret-file must not be readable by group or others");
-      const secret = readFileSync10(fd, "utf8");
+      const secret = readFileSync11(fd, "utf8");
       if (!SECRET_PATTERN.test(secret)) throw new ServeError("--secret-file must contain exactly 64 lowercase hex characters");
       return secret;
     } finally {
@@ -14938,7 +14954,7 @@ var BOOT_SLACK_MS = 5e3;
 var bootedBefore = (startedAt) => startedAt < Date.now() - uptime() * 1e3 - BOOT_SLACK_MS;
 function readServeInfo(home) {
   try {
-    const info = JSON.parse(readFileSync10(infoPath(home), "utf8"));
+    const info = JSON.parse(readFileSync11(infoPath(home), "utf8"));
     const validBase = info?.baseUrl === void 0 || typeof info.baseUrl === "string" && publicUrlOrigin(info.baseUrl) === info.baseUrl;
     const ok = info && Number.isInteger(info.port) && typeof info.secret === "string" && info.secret.length > 0 && Number.isFinite(info.startedAt) && !bootedBefore(info.startedAt) && alive(info.pid) && validBase;
     const host = isIP(info.host) ? info.host : void 0;
@@ -14973,7 +14989,7 @@ function writeInfo(home, info) {
 }
 function removeInfo(home, secret, port) {
   try {
-    const info = JSON.parse(readFileSync10(infoPath(home), "utf8"));
+    const info = JSON.parse(readFileSync11(infoPath(home), "utf8"));
     if (info.secret === secret && info.port === port) rmSync6(infoPath(home), { force: true });
   } catch {
   }
@@ -14997,7 +15013,7 @@ async function pageVersion(home, file, pages = resolve7(home, "pages")) {
 var stateFile = (home, token) => join13(home, STATE_DIR, `${createHash3("sha256").update(token).digest("hex")}.json`);
 function readState2(home, token) {
   try {
-    const record2 = JSON.parse(readFileSync10(stateFile(home, token), "utf8"));
+    const record2 = JSON.parse(readFileSync11(stateFile(home, token), "utf8"));
     return record2 && typeof record2 === "object" ? record2 : null;
   } catch {
     return null;
@@ -15632,7 +15648,7 @@ async function withSource(arg, io, fail, fn2) {
   const cwd = io.cwd ?? process.cwd();
   let src;
   try {
-    src = arg === "-" ? await readStream(io.stdin ?? process.stdin) : readFileSync11(resolve8(cwd, arg), "utf8");
+    src = arg === "-" ? await readStream(io.stdin ?? process.stdin) : readFileSync12(resolve8(cwd, arg), "utf8");
   } catch (e) {
     fail(`\u2717 Cannot read the draft: ${e.message}`);
     return 2;
@@ -15856,7 +15872,7 @@ async function cmdPatch(htmlArg, fromArg, opts, ctx) {
   const file = resolve8(cwd, htmlArg);
   let html;
   try {
-    html = readFileSync11(file, "utf8");
+    html = readFileSync12(file, "utf8");
   } catch (e) {
     fail(`\u2717 Cannot read the HTML: ${e.message}`);
     return 2;
@@ -15870,7 +15886,7 @@ async function cmdPatch(htmlArg, fromArg, opts, ctx) {
   const from = opts.from ?? fromArg;
   let replacement;
   try {
-    replacement = !from || from === "-" ? await readStream(io.stdin ?? process.stdin) : readFileSync11(resolve8(cwd, from), "utf8");
+    replacement = !from || from === "-" ? await readStream(io.stdin ?? process.stdin) : readFileSync12(resolve8(cwd, from), "utf8");
   } catch (e) {
     fail(`\u2717 Cannot read the new panel draft: ${e.message}`);
     return 2;
@@ -16076,7 +16092,7 @@ function outputPath(dir, title, opts, { env, io, fail }, folder = join14(amHome(
 function unusedPagePath(file) {
   for (let n = 1; ; n++) {
     const candidate = n === 1 ? file : file.replace(/\.html$/, `-${n}.html`);
-    if (!existsSync8(candidate)) return candidate;
+    if (!existsSync9(candidate)) return candidate;
   }
 }
 var inside = (dir, target) => {
@@ -16401,7 +16417,7 @@ function cmdTheme(action, target, opts, ctx) {
   let errors = [];
   if (!isFile && getTheme(name2)) {
     theme = getTheme(name2);
-  } else if (existsSync8(path)) {
+  } else if (existsSync9(path)) {
     ({ theme, errors } = readThemeFile(path, themeNames("video")));
   } else {
     fail(`\u2717 No theme named "${target}": ${path} does not exist`);

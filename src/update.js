@@ -2,6 +2,7 @@
 // on the next render, if a new version exists, print one "! Update hint" line for the Agent, which asks the user, and put a
 // new-version button on the page. Never updates automatically.
 import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { DAY, writeState } from './state.js';
 import { parseVersion, newer } from './version.js';
 
@@ -9,8 +10,11 @@ export const UPDATE = Object.freeze({
   checkEveryDays: 1,
   hintEveryDays: 3,
   timeoutMs: 5000,
-  url: 'https://raw.githubusercontent.com/QingYunA/answer-me-with-html/main/package.json',
-  highlightsUrl: 'https://raw.githubusercontent.com/QingYunA/answer-me-with-html/main/highlights.json',
+  // Fork-local: this repo is Nita's fork of QingYunA/answer-me-with-html. The reminder compares against the fork's own
+  // remote, so users of this fork hear about the fork's releases; the upstream remote would stay silent (the fork runs ahead
+  // of it) or, once ahead, suggest updating straight to upstream and losing the fork features.
+  url: 'https://raw.githubusercontent.com/Nita121388/answer-me-with-html/main/package.json',
+  highlightsUrl: 'https://raw.githubusercontent.com/Nita121388/answer-me-with-html/main/highlights.json',
 });
 
 // highlights.json: { "version": "x.y.z", "<language id>": ["line", ...], ... }, written in the release PR (CONTRIBUTING.md).
@@ -44,10 +48,23 @@ export const UPDATE_COMMANDS = Object.freeze({
 });
 
 // How this copy was installed. scriptPath is the path of the running am script.
+// The Windows production deployment is a folder that carries update.cmd and a "production install" VERSION.txt beside
+// scripts/; update.cmd rebuilds it from the fork's source repo, so its reminder names that, not the skills command.
+export function deployRoot(scriptPath = '') {
+  const root = scriptPath.replace(/[\\/]scripts[\\/][^\\/]+$/, '');
+  if (root === scriptPath || !existsSync(`${root}/VERSION.txt`)) return null;
+  try {
+    return readFileSync(`${root}/VERSION.txt`, 'utf8').startsWith('answer-me-with-html - production install') ? root : null;
+  } catch {
+    return null;
+  }
+}
+
 export function installMethod(scriptPath = '') {
   if (/[\\/]\.claude[\\/]plugins[\\/]/.test(scriptPath)) return 'plugin';
   if (/[\\/]bin[\\/]am\.js$/.test(scriptPath)) return 'repo';
   if (/[\\/]\.dsh[\\/]profiles[\\/][^\\/]+[\\/]node_modules[\\/]/.test(scriptPath)) return 'dsh';
+  if (deployRoot(scriptPath)) return 'deploy';
   return 'skills';
 }
 
@@ -72,6 +89,7 @@ export function updateCommand(scriptPath = '') {
   }
   if (method === 'repo') return `run ${UPDATE_COMMANDS.repo} in the answer-me-with-html repository`;
   if (method === 'dsh') return `run ${dshUpdateCommand(scriptPath)}`;
+  if (method === 'deploy') return `run ${deployRoot(scriptPath)}\\update.cmd in a terminal (it rebuilds this deployment from the fork's source repo)`;
   return `run ${UPDATE_COMMANDS.skills}`;
 }
 
@@ -89,7 +107,8 @@ export function updateHint(state, current, scriptPath, now = Date.now()) {
 export function pageUpdate(state, current, scriptPath, env, config) {
   if (!updateEnabled(env, config) || !newer(state.latestVersion, current)) return null;
   const highlights = parseHighlights({ ...state.latestHighlights, version: state.latestVersion }, state.latestVersion);
-  const command = installMethod(scriptPath) === 'dsh' ? dshUpdateCommand(scriptPath) : UPDATE_COMMANDS[installMethod(scriptPath)];
+  const method = installMethod(scriptPath);
+  const command = method === 'dsh' ? dshUpdateCommand(scriptPath) : method === 'deploy' ? `${deployRoot(scriptPath)}\\update.cmd` : UPDATE_COMMANDS[method];
   return { latest: state.latestVersion, current, command, highlights };
 }
 
@@ -101,7 +120,9 @@ export function shouldCheckUpdate(state, env, config, now = Date.now()) {
 export function spawnUpdateCheck(home, scriptPath) {
   writeState(home, { lastUpdateCheck: Date.now() });
   try {
-    spawn(process.execPath, [scriptPath, '__update-check'], { detached: true, stdio: 'ignore', env: { ...process.env, AM_HOME: home } })
+    // NODE_USE_ENV_PROXY makes the child's fetch honor HTTP(S)_PROXY (Node 22.18+). Without a proxy variable set, or on a
+    // node that does not know it, the child connects directly, as before.
+    spawn(process.execPath, [scriptPath, '__update-check'], { detached: true, stdio: 'ignore', env: { ...process.env, AM_HOME: home, NODE_USE_ENV_PROXY: '1' } })
       .on('error', () => {})
       .unref();
   } catch {
