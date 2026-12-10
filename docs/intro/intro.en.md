@@ -290,7 +290,7 @@ The abilities this repo carries beyond upstream:
 
 ```tree list fold
 Reading
-  Whole-page folding | every panel folds, the scroll holds
+  Whole-page folding | collapse: true folds every panel into a contents list
   Panel drag | the reader reorders panels, the layout replans
   The canvas board | a pannable, zoomable template; panels pin to spots
 Remarks

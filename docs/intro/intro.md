@@ -289,7 +289,7 @@ examples/ | TCP · contracts · architecture 深度示例
 
 ```tree list fold
 阅读体验
-  全页折叠 | 每块可收起，滚动不跳
+  全页折叠 | collapse: true 一键全页收起，长页变成目录
   面板拖动 | 读者自行重排板块，布局重算
   canvas 无限板 | 平移缩放的画布模板，面板可钉在坐标上
 批注
