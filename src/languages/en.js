@@ -37,6 +37,7 @@ export default {
       confirmed: 'suggestion confirmed', untouched: 'not answered; suggested', was: 'was',
       typed: 'Lines that start with ">" are text the reader typed.',
       raw: 'Show the text that gets copied', preview: 'Preview', clearEntry: 'Remove this from the reply',
+      jump: 'Go to this one on the page',
       count: { answered: 'Answered: {n}', comments: 'Comments: {n}', remarks: 'Remarks: {n}' },
     },
     closeAfter: { closing: 'Closing this tab in {n}s', keep: 'Keep open', closeFailed: 'Reply copied. You can close this tab now.' },

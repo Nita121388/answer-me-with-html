@@ -292,21 +292,26 @@ test('reply: a comment on a sub-panel names that sub-panel, and its ref keeps it
   assert.equal(lines.find((l) => l.ref === 'r0').text, '- **A1 · concern** "runs offline"');
 });
 
-test('reply: the drawn sheet marks each entry line so the preview can clear exactly that one', () => {
+test('reply: the drawn sheet marks each entry line so the preview can clear or jump to exactly that one', () => {
   const lines = replyLines({
     title: 'Cache', ui, decisions: [],
     comments: [{ panel: 'A', id: 'A', title: 'The cache', text: 'keep the TTL' }],
     remarks: [{ panel: 'B', quote: 'ships today', kind: 'keep', note: '' }],
   });
-  const html = replyLinesHtml(lines, 'Remove this from the reply');
-  assert.match(html, /<div class="am-rv-entry" data-ref="cA"><div class="am-rv-c" dir="ltr"><strong><bdi dir="ltr">A · The cache<\/bdi><\/strong><\/div><button type="button" class="am-rv-clear" title="Remove this from the reply" aria-label="Remove this from the reply">✕<\/button><\/div>/);
-  assert.match(html, /<div class="am-rv-entry" data-ref="r0">/);
-  // A line that belongs to no entry keeps the markup replyViewHtml gives it.
+  const labels = { clearEntry: 'Remove this from the reply', jump: 'Go to this one on the page' };
+  const html = replyLinesHtml(lines, labels);
+  // The line that names the entry is the button, so the whole line is the click target, keyboard included.
+  assert.match(html, /<div class="am-rv-entry" data-ref="cA"><button type="button" class="am-rv-c am-rv-jump" dir="ltr" title="Go to this one on the page" aria-label="Go to this one on the page"><strong><bdi dir="ltr">A · The cache<\/bdi><\/strong><\/button><button type="button" class="am-rv-clear" title="Remove this from the reply" aria-label="Remove this from the reply">✕<\/button><\/div>/);
+  assert.match(html, /<div class="am-rv-entry" data-ref="r0"><button type="button" class="am-rv-c am-rv-jump"[^>]*><strong><bdi dir="ltr">B · keep<\/bdi><\/strong> &quot;<bdi dir="ltr">ships today<\/bdi>&quot;<\/button>/);
+  // A line that belongs to no entry keeps the markup replyViewHtml gives it: no button, nothing to jump to.
   assert.match(html, /<div class="am-rv-h1" dir="ltr">/);
   // Without the wrapper the sheet is what it always was, so a caller that only draws the text is unaffected.
   assert.equal(replyViewHtml(`${lines.map((l) => l.text).join('\n')}\n`), lines.map((l) => replyLineHtml(l.text)).join(''));
 });
 
-test('reply: every language labels the Clear button of the preview', () => {
-  for (const { id, ui: labels } of LANGUAGES) assert.equal(typeof labels.reply.clearEntry, 'string', `${id} reply.clearEntry`);
+test('reply: every language labels the buttons of the preview', () => {
+  for (const { id, ui: labels } of LANGUAGES) {
+    assert.equal(typeof labels.reply.clearEntry, 'string', `${id} reply.clearEntry`);
+    assert.equal(typeof labels.reply.jump, 'string', `${id} reply.jump`);
+  }
 });

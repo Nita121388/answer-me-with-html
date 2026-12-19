@@ -30,6 +30,7 @@ export default {
       confirmed: 'öneri onaylandı', untouched: 'yanıtlanmadı; önerilen', was: 'önceki',
       typed: '">" ile başlayan satırlar okuyucunun yazdığı metindir.',
       raw: 'Kopyalanacak metni göster', preview: 'Önizleme', clearEntry: 'Bunu yanıttan kaldır',
+      jump: 'Sayfadaki bu öğeye git',
       count: { answered: 'Yanıtlanan: {n}', comments: 'Yorum: {n}', remarks: 'İşaret: {n}' },
     },
     closeAfter: { closing: 'Bu sekme {n} sn içinde kapanacak', keep: 'Açık kalsın', closeFailed: 'Yanıt kopyalandı. Bu sekmeyi artık kapatabilirsiniz.' },

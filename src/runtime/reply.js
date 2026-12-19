@@ -59,6 +59,8 @@ if (replyBtn) {
   const keyOf = (ask) => textOf(ask.querySelector('legend')) ?? ask.dataset.ask;
   const touched = new Set();
   const boxes = new Map();
+  // The opener that shows a board's comment box (the sheet's Jump button reaches for it from outside the loop).
+  const openers = new Map();
   // The bar is built below with the sheet; the handlers that change the counts only call this.
   let refreshBar = () => {};
   // The textarea a failed copy keeps selected, so the reader can still use the keyboard shortcut.
@@ -167,6 +169,7 @@ if (replyBtn) {
     (panel.querySelector('.am-panel-head') ?? panel).append(btn);
     panel.append(wrap);
     boxes.set(id, box);
+    openers.set(id, () => show(true));
   }
 
   const sheet = document.createElement('dialog');
@@ -184,6 +187,7 @@ if (replyBtn) {
   copy.textContent = ui.copy;
   close.textContent = ui.close;
   document.body.append(sheet);
+  const shut = () => (sheet.close ? sheet.close() : sheet.removeAttribute('open'));
 
   const compose = () => {
     const decisions = asks.map((ask) => ({
@@ -201,12 +205,40 @@ if (replyBtn) {
   };
   const composeText = () => replyLinesText(compose());
 
+  // A Jump button in the preview takes the reader back to where the entry came from: the comment box it was written in, or the
+  // block or words the mark is on (remark.js finds those, and this script scrolls). The sheet closes first, because the page under a
+  // modal dialog is inert: nothing on it can be scrolled or focused until the dialog is gone. A target the page no longer has (a
+  // block `am patch` removed) leaves the sheet open, where the reader still is.
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // A ring for a moment, so the reader sees which block or box the reply line meant.
+  const land = (el) => {
+    el.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
+    el.classList.remove('am-land');
+    void el.offsetWidth; // a second jump to the same place restarts the ring
+    el.classList.add('am-land');
+    setTimeout(() => el.classList.remove('am-land'), 1600);
+  };
+
   // A Clear button in the preview drops one entry: a comment empties its panel box, a mark drops that one mark through
   // remark.js. Both then rebuild the reply, so the drawn sheet and the copied text stay the same text.
   view.addEventListener('click', (e) => {
-    const clear = e.target.closest?.('.am-rv-clear');
-    if (!clear) return;
-    const ref = clear.closest('.am-rv-entry')?.dataset.ref ?? '';
+    const hit = e.target.closest?.('.am-rv-clear, .am-rv-jump');
+    if (!hit) return;
+    const ref = hit.closest('.am-rv-entry')?.dataset.ref ?? '';
+    if (hit.classList.contains('am-rv-jump')) {
+      const box = ref.startsWith('c') ? boxes.get(ref.slice(1)) : null;
+      const marked = ref.startsWith('r') ? window.__amRemarkGoto?.(Number(ref.slice(1))) : null;
+      if (!box && !marked) return;
+      shut();
+      if (box) {
+        openers.get(ref.slice(1))?.();
+        land(box.closest('.am-comment') ?? box);
+        // The caret goes to the end of what the reader wrote, so typing continues the comment instead of starting a new one.
+        box.setSelectionRange(box.value.length, box.value.length);
+        box.focus({ preventScroll: true }); // the box was just scrolled to; the caret must not move the page again
+      } else land(marked);
+      return;
+    }
     if (ref.startsWith('c')) {
       const box = boxes.get(ref.slice(1));
       if (box) {
@@ -264,7 +296,7 @@ if (replyBtn) {
   const render = (fresh = false) => {
     const lines = compose();
     const scrolled = view.scrollTop;
-    if (lines) view.innerHTML = replyLinesHtml(lines, ui.clearEntry);
+    if (lines) view.innerHTML = replyLinesHtml(lines, ui);
     else view.textContent = ui.empty;
     // A sheet the reader just opened starts at the top; a sheet a Clear button redrew stays where they were reading.
     view.scrollTop = fresh ? 0 : scrolled;
@@ -283,7 +315,7 @@ if (replyBtn) {
     }
   };
   replyBtn.addEventListener('click', open);
-  close.addEventListener('click', () => (sheet.close ? sheet.close() : sheet.removeAttribute('open')));
+  close.addEventListener('click', shut);
   // A failed copy leaves the text selected for Cmd/Ctrl+C; closing the sheet drops that textarea.
   sheet.addEventListener('close', () => { stuck?.remove(); stuck = null; });
   copy.addEventListener('click', () => copyText(text.value, copy));

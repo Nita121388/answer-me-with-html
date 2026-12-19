@@ -295,7 +295,19 @@ an image inside a link never does, because that click belongs to the link. */
 /* One comment or one mark in the reply preview: the drawn line plus the button that drops it from the reply. The button stays quiet
    until the pointer or the keyboard reaches the line, so the preview still reads as the reply and not as a form. */
 .am-rv-entry { display: flex; align-items: flex-start; gap: 6px; }
-.am-rv-entry > div { flex: 1 1 auto; min-width: 0; }
+.am-rv-entry > div, .am-rv-entry > .am-rv-jump { flex: 1 1 auto; min-width: 0; }
+/* The Jump button is the line itself, drawn as a button, so the reader can go back to the comment box or the marked block it came
+   from. It reads as plain text until the pointer or the keyboard reaches it, like the Clear button next to it. */
+.am-rv-jump {
+  display: block; align-self: stretch; padding: 0; font: inherit; text-align: start; color: inherit; background: none;
+  border: 0; border-radius: var(--radius); cursor: pointer;
+}
+.am-rv-jump::after { content: '↗'; margin-inline-start: 6px; font-size: var(--am-fs-small); color: var(--ink-3); opacity: 0; }
+.am-rv-jump:hover, .am-rv-jump:focus-visible { text-decoration: underline; }
+.am-rv-jump:hover::after, .am-rv-jump:focus-visible::after { opacity: 1; }
+.am-rv-jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Where a Jump button lands: the comment box or the marked block, ringed for a moment so the reader sees which one the reply line meant. */
+.am-land { outline: 2px solid var(--accent); outline-offset: 3px; }
 .am-rv-clear {
   flex: none; font: var(--am-fs-small)/1 var(--font-sans); color: var(--ink-3); background: none; border: 0; border-radius: var(--radius);
   padding: 2px 5px; cursor: pointer; opacity: .55;

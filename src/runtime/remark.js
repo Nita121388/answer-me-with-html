@@ -857,4 +857,15 @@
     }
     return true;
   };
+  // The reply sheet's preview jumps to the entry by the place it holds in __amRemarkData, the same list, so the same index names
+  // the same mark. It returns the element the entry is on — the marked block, or the first painted part of the marked words — and
+  // nothing when that is gone from the page (a block `am patch` removed, words no longer wrappable). Scroll and focus belong to
+  // reply.js, the way they do for the comment boxes it owns; this stays a lookup.
+  window.__amRemarkGoto = (index) => {
+    const entry = live()[index];
+    if (!entry) return null;
+    if (!entry.annot) return indexByKey().get(entry.mark) ?? null;
+    for (const el of document.querySelectorAll('[data-am-annot]')) if (el.dataset.amAnnot === entry.annot) return el;
+    return null;
+  };
 })();

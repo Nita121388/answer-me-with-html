@@ -43,6 +43,7 @@ export default {
       confirmed: 'ההמלצה אושרה', untouched: 'לא נענה; מומלץ', was: 'היה',
       typed: 'שורות שמתחילות ב-">" הן טקסט שהקורא הקליד.',
       raw: 'הצגת הטקסט שיועתק', preview: 'תצוגה מקדימה', clearEntry: 'הסרת הפריט מהתגובה',
+      jump: 'מעבר לפריט הזה בעמוד',
       count: { answered: 'נענו: {n}', comments: 'הערות: {n}', remarks: 'סימונים: {n}' },
     },
     closeAfter: { closing: 'הלשונית תיסגר בעוד {n} שניות', keep: 'להשאיר פתוחה', closeFailed: 'התגובה הועתקה. אפשר לסגור את הלשונית.' },

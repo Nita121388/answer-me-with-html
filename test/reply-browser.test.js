@@ -546,3 +546,44 @@ test('reply: a malformed saved answer does not break a served page', { skip: SKI
     await srv.close();
   }
 });
+
+// The Jump button of a comment line takes the reader back to the panel they wrote it on: the sheet closes, the comment box opens
+// and takes the caret, and the box is ringed so they see which one the reply line meant (src/runtime/reply.js, reply-view.js).
+test('reply: a jump from the preview opens the comment box it came from', { skip: SKIP }, async () => {
+  // A page a previous test froze reports itself hidden and never runs a smooth scroll's frames; the reduced-motion reader gets the
+  // same jump as a scroll that happens at once, so the test reads that path and stays true whatever the tab's lifecycle says.
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await load();
+  await evaluate(`(() => {
+    const btn = document.querySelector('#panel-C .am-comment-btn');
+    btn.click();
+    const box = document.querySelector('#panel-C .am-comment textarea');
+    box.value = 'Make the TTL a setting.';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    // The reader closed the box again, the way a fold takes it; the jump has to bring it back open.
+    document.querySelector('#panel-C .am-comment-btn').click();
+  })()`);
+  await evaluate(`document.querySelector('[data-am="reply"]').click()`);
+  const jumped = await evaluate(`(() => {
+    document.querySelector('dialog.am-reply .am-rv-entry[data-ref="cC"] .am-rv-jump').click();
+    const wrap = document.querySelector('#panel-C .am-comment');
+    const rect = wrap.getBoundingClientRect();
+    return {
+      sheet: document.querySelector('dialog.am-reply').open,
+      ring: wrap.classList.contains('am-land'),
+      open: !wrap.hidden,
+      focus: document.activeElement === wrap.querySelector('textarea'),
+      caret: wrap.querySelector('textarea').selectionStart,
+      onScreen: rect.top >= 0 && rect.bottom <= innerHeight,
+      scrolled: scrollY > 0,
+    };
+  })()`);
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  assert.equal(jumped.sheet, false, 'the sheet closed');
+  assert.equal(jumped.ring, true, 'the box is ringed');
+  assert.equal(jumped.open, true, 'the comment box opened');
+  assert.equal(jumped.focus, true, 'the caret is in the box');
+  assert.equal(jumped.caret, 'Make the TTL a setting.'.length, 'the caret sits at the end of the comment');
+  assert.equal(jumped.scrolled, true, 'the page scrolled to it');
+  assert.equal(jumped.onScreen, true, 'the box is on screen');
+});

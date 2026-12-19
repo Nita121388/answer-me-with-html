@@ -39,6 +39,7 @@ export default {
       confirmed: '确认了建议', untouched: '未作答，建议', was: '原为',
       typed: '以 ">" 开头的行是读者输入的文字。',
       raw: '查看将复制的文本', preview: '预览', clearEntry: '从回复中移除这一条',
+      jump: '跳到这一条的位置',
       count: { answered: '已作答 {n} 项', comments: '评论 {n} 条', remarks: '标注 {n} 处' },
     },
     closeAfter: { closing: '{n} 秒后关闭此标签页', keep: '保持打开', closeFailed: '回复已复制，现在可以关闭此标签页。' },

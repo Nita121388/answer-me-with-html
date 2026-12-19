@@ -544,3 +544,49 @@ const b = 2;
   assert.deepEqual(lines, ['const a = 1;', 'const b = 2;']);
   assert.deepEqual(await errors(), []);
 });
+
+// The Jump button of a mark line takes the reader back to the marked place: the sheet closes and the page scrolls to the marked
+// words, or the marked block, and rings them (src/runtime/remark.js __amRemarkGoto, src/runtime/reply.js).
+test('the reply preview jumps to the marked words and the marked block', { skip: SKIP }, async () => {
+  const p = PAGES.en;
+  await reset();
+  await run(`pick(${JSON.stringify(p.words)});`); await sleep(300);
+  await run(`note('why keep this');`); await sleep(200);
+  // A block mark on panel B, the way a reader makes one: a click on the block, a note, Enter.
+  await run(`panel('B').querySelector('p').click();`); await sleep(250);
+  await run(`const input = document.querySelector('.am-remark-pop input');
+    input.value = 'check this line';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));`);
+  await sleep(250);
+  await evaluate(`document.querySelector('[data-am="reply"]').click()`); await sleep(300);
+  assert.deepEqual(await run(`return [...document.querySelectorAll('dialog.am-reply .am-rv-entry')].map((e) => e.dataset.ref);`), ['r0', 'r1']);
+  // The marked words: the sheet closes and the mark itself is ringed, on screen.
+  const word = await run(`return (() => {
+    document.querySelector('dialog.am-reply .am-rv-entry[data-ref="r0"] .am-rv-jump').click();
+    const land = document.querySelector('.am-land');
+    return {
+      sheet: document.querySelector('dialog.am-reply').open,
+      isMark: land?.classList.contains('am-annot') === true,
+      onScreen: land ? Math.abs(land.getBoundingClientRect().top - innerHeight / 2) < innerHeight / 2 : false,
+    };
+  })();`);
+  assert.equal(word.sheet, false, 'the sheet closed');
+  assert.equal(word.isMark, true, 'the ring is on the marked words');
+  assert.equal(word.onScreen, true, 'the marked words are on screen');
+  // The marked block: the reader goes back to the sheet, jumps again after the first ring has gone, and the paragraph is ringed.
+  await sleep(1700);
+  await evaluate(`document.querySelector('[data-am="reply"]').click()`); await sleep(300);
+  const block = await run(`return (() => {
+    document.querySelector('dialog.am-reply .am-rv-entry[data-ref="r1"] .am-rv-jump').click();
+    const land = document.querySelector('.am-land');
+    return {
+      sheet: document.querySelector('dialog.am-reply').open,
+      isBlock: land?.localName === 'p' && land.textContent.includes(${JSON.stringify(p.other)}),
+      marked: land?.classList.contains('am-mark') === true,
+    };
+  })();`);
+  assert.equal(block.sheet, false, 'the sheet closed');
+  assert.equal(block.isBlock, true, 'the ring is on the marked block');
+  assert.equal(block.marked, true, 'the block is the one the reader marked');
+  assert.deepEqual(await errors(), []);
+});

@@ -125,7 +125,7 @@ The **Remark** button turns on block marking. While it is on, the reader clicks 
 
 The reader can also mark the words inside a block: select them and a float with one input appears on the words, so a note is a sentence and not a form. The same rule holds — a click on the page saves the note, `Esc` cancels — and moving on to another selection saves the one before it. Two marks may overlap; the page splits the shared words between them instead of nesting one inside the other, and the numbers still read 1, 2, 3 down the page. A mark whose block changed is found again by its words after `am patch`.
 
-Every comment and every remark in the Reply sheet has a **✕** that drops that one entry: the panel or sub-panel comment box empties, or the mark leaves the page, and the copied text follows. The comment box itself is unchanged.
+Every comment and every remark in the Reply sheet is a button: it jumps back to the place it came from — the comment box opens with the caret at the end of the note, or the page scrolls to the marked block or words — and the sheet closes. A **✕** next to it drops that one entry: the panel or sub-panel comment box empties, or the mark leaves the page, and the copied text follows. The comment box itself is unchanged.
 
 While remark mode is on, `Tab` also reaches every block, and `Enter` or `Space` opens its popover. The popover is one input and works from the keyboard: `Enter` saves the note, `Esc` closes it and leaves the page as it was.
 
