@@ -1,27 +1,33 @@
 {
-  "version": "0.8.2",
+  "version": "0.9.0",
   "en": [
-    "A draft that forgets an icon: now renders with a default tab icon",
-    "An explicitly empty icon: still turns the icon off"
+    "New explorer template: an architecture viewer you can drill into",
+    "Diff blocks mark the changed words between a removed line and its added match",
+    "Flow nodes take a subtitle, and A <-> B draws a two-way edge"
   ],
   "zh": [
-    "没写图标的稿件也会渲染出默认标签页图标",
-    "显式写空的 icon: 仍然表示不要图标"
+    "新增 explorer 模板：能一层层点进去的架构浏览页",
+    "diff 块标出删行与配对增行里改动的词",
+    "flow 节点可以带副标题，A <-> B 画双向边"
   ],
   "zh-Hant": [
-    "沒寫圖示的稿件也會渲染出預設分頁圖示",
-    "顯式寫空的 icon: 仍然表示不要圖示"
+    "新增 explorer 範本：能一層層點進去的架構瀏覽頁",
+    "diff 區塊標出刪行與配對增行裡改動的字詞",
+    "flow 節點可以帶副標題，A <-> B 畫雙向邊"
   ],
   "ja": [
-    "icon を書き忘れたページにも既定のタブアイコンが付きます",
-    "空の icon: は引き続きアイコンなしを意味します"
+    "新しい explorer テンプレート：階層を掘り下げられるアーキテクチャビューア",
+    "diff ブロックで、削除行と対応する追加行の変わった語を強調します",
+    "flow のノードにサブタイトルを付けられ、A <-> B で双方向の辺を描けます"
   ],
   "he": [
-    "דף ששכח סמל מקבל כעת סמל לשונית ברירת מחדל",
-    "icon: ריק במפורש עדיין משמעו ללא סמל"
+    "תבנית explorer חדשה: סייר ארכיטקטורה עם רמות שאפשר להיכנס אליהן",
+    "בלוקי diff מסמנים את המילים שהשתנו בין שורה שנמחקה לבין השורה שנוספה כנגדה",
+    "צמתים ב-flow מקבלים כיתוב משנה, ו-A <-> B מצייר צלע דו-כיוונית"
   ],
   "tr": [
-    "Simgeyi unutan sayfa artık varsayılan bir sekme simgesi alır",
-    "Boş bırakılan icon: yine simge yok demektir"
+    "Yeni explorer şablonu: katmanlarına inilebilen bir mimari görüntüleyici",
+    "diff blokları, eşleşen silinen ve eklenen satırdaki değişen sözcükleri işaretler",
+    "flow düğümlerine alt başlık eklenir, A <-> B çift yönlü kenar çizer"
   ]
 }

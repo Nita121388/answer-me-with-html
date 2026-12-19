@@ -2,9 +2,9 @@
 <html lang="en" data-theme="paper" data-mode="auto" data-style="80" data-collapse="true" data-cols="1" data-measure="wide">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rnJvOOcGpaqeyFU2USvqfTLmA+kqqKrmRBRLbFsd+eE=' 'sha256-U29bHzy4sZKP875375HeDK+KOJw9yvgTM3ocXP1TGOw='; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hIbqnI/GgQmK0krxzUyMUzfdDTqO3r8K0Bm3yt2327Y=' 'sha256-U29bHzy4sZKP875375HeDK+KOJw9yvgTM3ocXP1TGOw='; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="Answer me with HTML 0.8.2">
+<meta name="generator" content="Answer me with HTML 0.9.0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20x%3D%2250%22%20y%3D%22.9em%22%20font-size%3D%2290%22%20text-anchor%3D%22middle%22%3E%F0%9F%A7%AA%3C%2Ftext%3E%3C%2Fsvg%3E">
 <title>Answer me with HTML · Feature tour</title>
 <style>
@@ -587,7 +587,19 @@ an image inside a link never does, because that click belongs to the link. */
 /* One comment or one mark in the reply preview: the drawn line plus the button that drops it from the reply. The button stays quiet
    until the pointer or the keyboard reaches the line, so the preview still reads as the reply and not as a form. */
 .am-rv-entry { display: flex; align-items: flex-start; gap: 6px; }
-.am-rv-entry > div { flex: 1 1 auto; min-width: 0; }
+.am-rv-entry > div, .am-rv-entry > .am-rv-jump { flex: 1 1 auto; min-width: 0; }
+/* The Jump button is the line itself, drawn as a button, so the reader can go back to the comment box or the marked block it came
+   from. It reads as plain text until the pointer or the keyboard reaches it, like the Clear button next to it. */
+.am-rv-jump {
+  display: block; align-self: stretch; padding: 0; font: inherit; text-align: start; color: inherit; background: none;
+  border: 0; border-radius: var(--radius); cursor: pointer;
+}
+.am-rv-jump::after { content: '↗'; margin-inline-start: 6px; font-size: var(--am-fs-small); color: var(--ink-3); opacity: 0; }
+.am-rv-jump:hover, .am-rv-jump:focus-visible { text-decoration: underline; }
+.am-rv-jump:hover::after, .am-rv-jump:focus-visible::after { opacity: 1; }
+.am-rv-jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Where a Jump button lands: the comment box or the marked block, ringed for a moment so the reader sees which one the reply line meant. */
+.am-land { outline: 2px solid var(--accent); outline-offset: 3px; }
 .am-rv-clear {
   flex: none; font: var(--am-fs-small)/1 var(--font-sans); color: var(--ink-3); background: none; border: 0; border-radius: var(--radius);
   padding: 2px 5px; cursor: pointer; opacity: .55;
@@ -1461,7 +1473,7 @@ html[data-theme="paper"] .am-md table { font-family: var(--font-sans); }
 <label class="am-pick">Width<select data-am="measure"><option value="standard">Reading</option><option value="wide" selected>Wide</option><option value="full">Full</option></select></label>
 <button class="am-btn" type="button" data-am="scale-down" data-min="0.8" data-max="1.5" data-step="0.05" aria-label="Smaller text" title="Smaller text" hidden>A−</button><button class="am-btn" type="button" data-am="scale-up" data-min="0.8" data-max="1.5" data-step="0.05" aria-label="Larger text" title="Larger text" hidden>A+</button>
 <button class="am-btn am-btn--fold" type="button" data-am="fold-all" data-ui="{&quot;collapse&quot;:&quot;Fold all&quot;,&quot;expand&quot;:&quot;Open all&quot;}" aria-label="Fold all" title="Fold all" hidden>Fold all</button>
-<button class="am-btn am-btn--reply" type="button" data-am="reply" data-ui="{&quot;button&quot;:&quot;Reply&quot;,&quot;comment&quot;:&quot;Comment&quot;,&quot;commentHint&quot;:&quot;Your comment on this panel&quot;,&quot;title&quot;:&quot;Your reply&quot;,&quot;hint&quot;:&quot;Copy it and paste it into your chat with the agent; it continues from your choices and comments.&quot;,&quot;copy&quot;:&quot;Copy reply&quot;,&quot;copyFailed&quot;:&quot;Copy failed — press Cmd/Ctrl+C&quot;,&quot;close&quot;:&quot;Close&quot;,&quot;suggested&quot;:&quot;suggested&quot;,&quot;empty&quot;:&quot;Pick options, or comment on a panel first.&quot;,&quot;decisions&quot;:&quot;Decisions&quot;,&quot;comments&quot;:&quot;Comments&quot;,&quot;confirmed&quot;:&quot;suggestion confirmed&quot;,&quot;untouched&quot;:&quot;not answered; suggested&quot;,&quot;was&quot;:&quot;was&quot;,&quot;typed&quot;:&quot;Lines that start with \&quot;&gt;\&quot; are text the reader typed.&quot;,&quot;raw&quot;:&quot;Show the text that gets copied&quot;,&quot;preview&quot;:&quot;Preview&quot;,&quot;clearEntry&quot;:&quot;Remove this from the reply&quot;,&quot;count&quot;:{&quot;answered&quot;:&quot;Answered: {n}&quot;,&quot;comments&quot;:&quot;Comments: {n}&quot;,&quot;remarks&quot;:&quot;Remarks: {n}&quot;},&quot;done&quot;:&quot;Copied ✓&quot;,&quot;remarks&quot;:&quot;Remarks&quot;,&quot;kinds&quot;:{&quot;suggestion&quot;:&quot;suggestion&quot;,&quot;keep&quot;:&quot;keep&quot;,&quot;question&quot;:&quot;question&quot;,&quot;concern&quot;:&quot;concern&quot;},&quot;words&quot;:&quot;quote&quot;}">Reply</button>
+<button class="am-btn am-btn--reply" type="button" data-am="reply" data-ui="{&quot;button&quot;:&quot;Reply&quot;,&quot;comment&quot;:&quot;Comment&quot;,&quot;commentHint&quot;:&quot;Your comment on this panel&quot;,&quot;title&quot;:&quot;Your reply&quot;,&quot;hint&quot;:&quot;Copy it and paste it into your chat with the agent; it continues from your choices and comments.&quot;,&quot;copy&quot;:&quot;Copy reply&quot;,&quot;copyFailed&quot;:&quot;Copy failed — press Cmd/Ctrl+C&quot;,&quot;close&quot;:&quot;Close&quot;,&quot;suggested&quot;:&quot;suggested&quot;,&quot;empty&quot;:&quot;Pick options, or comment on a panel first.&quot;,&quot;decisions&quot;:&quot;Decisions&quot;,&quot;comments&quot;:&quot;Comments&quot;,&quot;confirmed&quot;:&quot;suggestion confirmed&quot;,&quot;untouched&quot;:&quot;not answered; suggested&quot;,&quot;was&quot;:&quot;was&quot;,&quot;typed&quot;:&quot;Lines that start with \&quot;&gt;\&quot; are text the reader typed.&quot;,&quot;raw&quot;:&quot;Show the text that gets copied&quot;,&quot;preview&quot;:&quot;Preview&quot;,&quot;clearEntry&quot;:&quot;Remove this from the reply&quot;,&quot;jump&quot;:&quot;Go to this one on the page&quot;,&quot;count&quot;:{&quot;answered&quot;:&quot;Answered: {n}&quot;,&quot;comments&quot;:&quot;Comments: {n}&quot;,&quot;remarks&quot;:&quot;Remarks: {n}&quot;},&quot;done&quot;:&quot;Copied ✓&quot;,&quot;remarks&quot;:&quot;Remarks&quot;,&quot;kinds&quot;:{&quot;suggestion&quot;:&quot;suggestion&quot;,&quot;keep&quot;:&quot;keep&quot;,&quot;question&quot;:&quot;question&quot;,&quot;concern&quot;:&quot;concern&quot;},&quot;words&quot;:&quot;quote&quot;}">Reply</button>
 <button class="am-btn am-btn--remark" type="button" data-am="remark" data-ui="{&quot;button&quot;:&quot;Remark&quot;,&quot;need&quot;:&quot;Pick a tag to save&quot;,&quot;hint&quot;:&quot;Optional note&quot;,&quot;save&quot;:&quot;Save&quot;,&quot;cancel&quot;:&quot;Cancel&quot;,&quot;remove&quot;:&quot;Remove&quot;,&quot;clear&quot;:&quot;Clear all remarks&quot;,&quot;clearConfirm&quot;:&quot;Click again to clear {n}&quot;,&quot;section&quot;:&quot;Remarks&quot;,&quot;words&quot;:&quot;quote&quot;,&quot;kinds&quot;:{&quot;suggestion&quot;:&quot;suggestion&quot;,&quot;keep&quot;:&quot;keep&quot;,&quot;question&quot;:&quot;question&quot;,&quot;concern&quot;:&quot;concern&quot;}}">Remark</button>
 
 <button class="am-btn" type="button" data-am="copy" data-done="Copied ✓" data-failed="Copy failed">Copy source</button>
@@ -1473,7 +1485,7 @@ html[data-theme="paper"] .am-md table { font-family: var(--font-sans); }
 <button class="am-export-item" type="button" role="menuitem" data-export="pdf" aria-describedby="am-export-pdf-note"><span>Save as PDF</span><small class="am-export-note" id="am-export-pdf-note" aria-hidden="true"></small></button>
 </div>
 <main class="am-doc">
-<header class="am-head"><p class="am-colophon">Generated by <a href="https://github.com/QingYunA/answer-me-with-html" target="_blank" rel="noopener">Answer me with HTML</a> 0.8.2 · <a href="https://github.com/Nita121388/answer-me-with-html" target="_blank" rel="noopener">Nita's fork</a> · 2026-12-10 11:45 · <a href="https://github.com/QingYunA/answer-me-with-html" target="_blank" rel="noopener">★ Star on GitHub</a></p><h1>Answer me with HTML · Feature tour</h1><p class="am-sub">Every feature on one page — rendered by the tool itself</p><div class="am-intro am-md"><div class="am-md"><p>Ask a hard question, get a page you can actually read instead of a wall of text.</p>
+<header class="am-head"><p class="am-colophon">Generated by <a href="https://github.com/QingYunA/answer-me-with-html" target="_blank" rel="noopener">Answer me with HTML</a> 0.9.0 · <a href="https://github.com/Nita121388/answer-me-with-html" target="_blank" rel="noopener">Nita's fork</a> · 2026-12-19 21:42 · <a href="https://github.com/QingYunA/answer-me-with-html" target="_blank" rel="noopener">★ Star on GitHub</a></p><h1>Answer me with HTML · Feature tour</h1><p class="am-sub">Every feature on one page — rendered by the tool itself</p><div class="am-intro am-md"><div class="am-md"><p>Ask a hard question, get a page you can actually read instead of a wall of text.</p>
 <p>This page is the tool&#39;s introduction, and a live demo at the same time: every panel below uses the component it describes. The Reply button is in the corner; your remarks and choices go into that reply.</p>
 </div></div></header>
 <div class="am-doc-layout am-doc-layout--rail-end">
@@ -1561,7 +1573,7 @@ html[data-theme="paper"] .am-md table { font-family: var(--font-sans); }
 <div class="am-annot"><div class="am-annot-head"><span>The one-liner</span></div><div class="am-annot-scroll"><div class="am-annot-line" style="--rows: 1">Turns <span class="am-seg"><span class="am-seg-t">a Markdown draft</span><span class="am-seg-n" style="--row: 0">content only, no styling</span></span> into <span class="am-seg"><span class="am-seg-t">a one-file, offline explainer page</span><span class="am-seg-n" style="--row: 0">SVG, CSS and tags computed by the CLI</span></span>.</div></div><div class="am-annot-caption">Two spans, two notes; overlapping notes move to their own rows</div></div>
 <div class="am-md"><p><code>steps</code> links a diagram to real code. Click a step, or a line number, and the highlight follows:</p>
 </div>
-<div class="am-steps" data-steps="4" data-count="Step {n} of {m}: {item}" data-idle="4 steps" data-prev="← Previous" data-next="Next →" data-hint="Click an item or a line number; ← → to move, Esc to clear" data-bar="Step controls"><div class="am-steps-pair"><div class="am-steps-diagram"><figure class="am-diagram am-flow"><svg viewBox="0 0 430 77" width="430" height="77" role="group" aria-label="Flowchart: Parse, Theme, Check, Page" xmlns="http://www.w3.org/2000/svg"><defs><marker id="am6-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="am-arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs><g></g><g><g data-step="0" data-ends="0 1"><path class="am-edge" d="M78,38.5 L89.5,38.5 Q101,38.5 112.5,38.5 L124,38.5" marker-end="url(#am6-arrow)"/></g><g data-step="0" data-ends="1 2"><path class="am-edge" d="M193.9,38.5 L205.4,38.5 Q216.9,38.5 228.4,38.5 L239.9,38.5" marker-end="url(#am6-arrow)"/></g><g data-step="0" data-ends="2 3"><path class="am-edge" d="M305.8,38.5 L317.3,38.5 Q328.8,38.5 340.3,38.5 L351.8,38.5" marker-end="url(#am6-arrow)"/></g></g><g><g class="am-node am-node--rect" data-key="Parse" data-step="0" data-link="0" tabindex="0" role="button" aria-label="Step 1: Parse"><rect class="am-node-shape" x="14" y="21" width="64" height="35" rx="3"/><text x="46" y="38.5" text-anchor="middle" dominant-baseline="central" class="am-node-text">Parse</text><g class="am-step-badge" transform="translate(14,21)"><circle r="8"/><text text-anchor="middle" dominant-baseline="central">1</text></g></g><g class="am-node am-node--rect" data-key="Theme" data-step="0" data-link="1" tabindex="0" role="button" aria-label="Step 2: Theme"><rect class="am-node-shape" x="124" y="21" width="69.9" height="35" rx="3"/><text x="158.9" y="38.5" text-anchor="middle" dominant-baseline="central" class="am-node-text">Theme</text><g class="am-step-badge" transform="translate(124,21)"><circle r="8"/><text text-anchor="middle" dominant-baseline="central">2</text></g></g><g class="am-node am-node--rect" data-key="Check" data-step="0" data-link="2" tabindex="0" role="button" aria-label="Step 3: Check"><rect class="am-node-shape" x="239.9" y="21" width="66" height="35" rx="3"/><text x="272.8" y="38.5" text-anchor="middle" dominant-baseline="central" class="am-node-text">Check</text><g class="am-step-badge" transform="translate(239.9,21)"><circle r="8"/><text text-anchor="middle" dominant-baseline="central">3</text></g></g><g class="am-node am-node--db" data-key="Page" data-step="0" data-link="3" tabindex="0" role="button" aria-label="Step 4: Page"><path class="am-node-shape" d="M351.8,21 A32,7 0 0 1 415.8,21 V56 A32,7 0 0 1 351.8,56 Z"/><path class="am-node-shape" d="M351.8,21 A32,7 0 0 0 415.8,21"/><text x="383.8" y="42.5" text-anchor="middle" dominant-baseline="central" class="am-node-text">Page</text><g class="am-step-badge" transform="translate(351.8,14)"><circle r="8"/><text text-anchor="middle" dominant-baseline="central">4</text></g></g></g></svg></figure></div><figure class="am-codeblock" data-am-src="src/render.js" data-am-lines="53-71"><details class="am-code-fold" open><summary class="am-code-head"><span class="am-code-title">src/render.js:53-71</span><span class="am-code-lang">js</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="Copied ✓" data-failed="Copy failed">Copy</button></summary><pre class="am-code am-code--num"><code data-lang="js"><span class="am-ln" data-n="53">export function renderDoc(source, overrides = {}, defaults = {}, { themes = BUILTIN, previousLanguage, baseDir, codeDir, knownImages, knownCode, update, closeAfter = false, colophon = true, scale = 1 } = {}) {</span><span class="am-ln" data-n="54">  const choices = { theme: themes.choices(&#39;page&#39;) };</span><span class="am-ln" data-n="55" data-link="0" data-sn="1">  const { doc: parsed, errors } = parseDocLoose(source, { defaults, choices });</span><span class="am-ln" data-n="56" data-link="1" data-sn="2">  const meta = applyOverrides(parsed.meta, overrides, { ...CHOICES, ...choices });</span><span class="am-ln" data-n="57" data-link="1">  if (meta.template === &#39;video&#39;) throw new ParseError(&#39;template: video is a video draft; render it with am video&#39;, 0);</span><span class="am-ln" data-n="58" data-link="1">  const problem = themes.problem(meta.theme, &#39;page&#39;);</span><span class="am-ln" data-n="59" data-link="1">  if (problem) throw new ParseError(problem, 0);</span><span class="am-ln" data-n="60" data-link="1">  // theme: auto becomes a real theme here, so the page, the summary and later patches name the theme that was used.</span><span class="am-ln" data-n="61" data-link="1">  const doc = { ...parsed, meta: meta.theme === AUTO ? { ...meta, theme: pickTheme({ scope: &#39;page&#39;, template: meta.template, visuals: hasVisuals(parsed) }) } : meta };</span><span class="am-ln" data-n="62"></span><span class="am-ln" data-n="63" data-link="2" data-sn="3">  const language = resolveLanguage({ declared: doc.meta.lang, previous: previousLanguage, text: source });</span><span class="am-ln" data-n="64" data-link="2">  const warnings = doc.meta.style === &#39;off&#39; ? [] : lintDoc(doc, language);</span><span class="am-ln" data-n="65" data-link="2">  if (doc.meta.style === &#39;strict&#39; &amp;&amp; warnings.length) {</span><span class="am-ln" data-n="66" data-link="2">    raiseAll(errors); // the draft errors come first: they have to be fixed anyway</span><span class="am-ln" data-n="67" data-link="2">    throw new LintError(warnings);</span><span class="am-ln" data-n="68" data-link="2">  }</span><span class="am-ln" data-n="69"></span><span class="am-ln" data-n="70">  // path:line spans in prose are checked against the folder code blocks read from, when the caller names one (am render, am patch).</span><span class="am-ln" data-n="71" data-link="3" data-sn="4">  const refWarnings = codeDir ? checkRefs([...doc.intro, ...doc.panels.flatMap((p) =&gt; p.blocks)], { baseDir: codeDir }) : [];</span></code></pre></details></figure></div><ol class="am-steps-list" aria-label="Steps"><li data-link="0"><span class="am-steps-item">Parse</span> <span class="am-steps-lines">Line 55</span> <span class="am-steps-text">the draft comes in; frontmatter and body split</span></li><li data-link="1"><span class="am-steps-item">Theme</span> <span class="am-steps-lines">Lines 56-61</span> <span class="am-steps-text">theme checks; auto resolves to a real theme here</span></li><li data-link="2"><span class="am-steps-item">Check</span> <span class="am-steps-lines">Lines 63-68</span> <span class="am-steps-text">the STE lint runs per language; strict fails on a warning</span></li><li data-link="3"><span class="am-steps-item">Page</span> <span class="am-steps-lines">Line 71</span> <span class="am-steps-text">path:line references get checked next</span></li></ol></div></div></details></section>
+<div class="am-steps" data-steps="4" data-count="Step {n} of {m}: {item}" data-idle="4 steps" data-prev="← Previous" data-next="Next →" data-hint="Click an item or a line number; ← → to move, Esc to clear" data-bar="Step controls"><div class="am-steps-pair"><div class="am-steps-diagram"><figure class="am-diagram am-flow"><svg viewBox="0 0 430 77" width="430" height="77" role="group" aria-label="Flowchart: Parse, Theme, Check, Page" xmlns="http://www.w3.org/2000/svg"><defs><marker id="am6-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="am-arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs><g></g><g><g data-step="0" data-ends="0 1"><path class="am-edge" d="M78,38.5 L89.5,38.5 Q101,38.5 112.5,38.5 L124,38.5" marker-end="url(#am6-arrow)"/></g><g data-step="0" data-ends="1 2"><path class="am-edge" d="M193.9,38.5 L205.4,38.5 Q216.9,38.5 228.4,38.5 L239.9,38.5" marker-end="url(#am6-arrow)"/></g><g data-step="0" data-ends="2 3"><path class="am-edge" d="M305.8,38.5 L317.3,38.5 Q328.8,38.5 340.3,38.5 L351.8,38.5" marker-end="url(#am6-arrow)"/></g></g><g><g class="am-node am-node--rect" data-key="Parse" data-step="0" data-link="0" tabindex="0" role="button" aria-label="Step 1: Parse"><rect class="am-node-shape" x="14" y="21" width="64" height="35" rx="3"/><text x="46" y="38.5" text-anchor="middle" dominant-baseline="central" class="am-node-text">Parse</text><g class="am-step-badge" transform="translate(14,21)"><circle r="8"/><text text-anchor="middle" dominant-baseline="central">1</text></g></g><g class="am-node am-node--rect" data-key="Theme" data-step="0" data-link="1" tabindex="0" role="button" aria-label="Step 2: Theme"><rect class="am-node-shape" x="124" y="21" width="69.9" height="35" rx="3"/><text x="158.9" y="38.5" text-anchor="middle" dominant-baseline="central" class="am-node-text">Theme</text><g class="am-step-badge" transform="translate(124,21)"><circle r="8"/><text text-anchor="middle" dominant-baseline="central">2</text></g></g><g class="am-node am-node--rect" data-key="Check" data-step="0" data-link="2" tabindex="0" role="button" aria-label="Step 3: Check"><rect class="am-node-shape" x="239.9" y="21" width="66" height="35" rx="3"/><text x="272.8" y="38.5" text-anchor="middle" dominant-baseline="central" class="am-node-text">Check</text><g class="am-step-badge" transform="translate(239.9,21)"><circle r="8"/><text text-anchor="middle" dominant-baseline="central">3</text></g></g><g class="am-node am-node--db" data-key="Page" data-step="0" data-link="3" tabindex="0" role="button" aria-label="Step 4: Page"><path class="am-node-shape" d="M351.8,21 A32,7 0 0 1 415.8,21 V56 A32,7 0 0 1 351.8,56 Z"/><path class="am-node-shape" d="M351.8,21 A32,7 0 0 0 415.8,21"/><text x="383.8" y="42.5" text-anchor="middle" dominant-baseline="central" class="am-node-text">Page</text><g class="am-step-badge" transform="translate(351.8,14)"><circle r="8"/><text text-anchor="middle" dominant-baseline="central">4</text></g></g></g></svg></figure></div><figure class="am-codeblock" data-am-src="src/render.js" data-am-lines="53-71"><details class="am-code-fold" open><summary class="am-code-head"><span class="am-code-title">src/render.js:53-71</span><span class="am-code-lang">js</span><button class="am-code-copy" type="button" data-am="copy-code" data-done="Copied ✓" data-failed="Copy failed">Copy</button></summary><pre class="am-code am-code--num"><code data-lang="js"><span class="am-ln" data-n="53">// colophon: the colophon setting; false leaves out the &quot;Generated by&quot; line above the title (the generator meta tag stays).</span><span class="am-ln" data-n="54">// scale: the reader&#39;s text size (src/themes/type-scale.js); 1 is the default, so it adds nothing to the page.</span><span class="am-ln" data-n="55" data-link="0" data-sn="1">export function renderDoc(source, overrides = {}, defaults = {}, { themes = BUILTIN, previousLanguage, baseDir, codeDir, knownImages, knownCode, update, closeAfter = false, commentsOpen = false, colophon = true, scale = 1 } = {}) {</span><span class="am-ln" data-n="56" data-link="1" data-sn="2">  const choices = { theme: themes.choices(&#39;page&#39;) };</span><span class="am-ln" data-n="57" data-link="1">  const { doc: parsed, errors, notes } = parseDocLoose(source, { defaults, choices });</span><span class="am-ln" data-n="58" data-link="1">  const meta = applyOverrides(parsed.meta, overrides, { ...CHOICES, ...choices });</span><span class="am-ln" data-n="59" data-link="1">  if (meta.template === &#39;video&#39;) throw new ParseError(&#39;template: video is a video draft; render it with am video&#39;, 0);</span><span class="am-ln" data-n="60" data-link="1">  const problem = themes.problem(meta.theme, &#39;page&#39;);</span><span class="am-ln" data-n="61" data-link="1">  if (problem) throw new ParseError(problem, 0);</span><span class="am-ln" data-n="62">  // theme: auto becomes a real theme here, so the page, the summary and later patches name the theme that was used.</span><span class="am-ln" data-n="63" data-link="2" data-sn="3">  const doc = { ...parsed, meta: meta.theme === AUTO ? { ...meta, theme: pickTheme({ scope: &#39;page&#39;, template: meta.template, visuals: hasVisuals(parsed) }) } : meta };</span><span class="am-ln" data-n="64" data-link="2"></span><span class="am-ln" data-n="65" data-link="2">  const language = resolveLanguage({ declared: doc.meta.lang, previous: previousLanguage, text: source });</span><span class="am-ln" data-n="66" data-link="2">  const warnings = doc.meta.style === &#39;off&#39; ? [] : lintDoc(doc, language);</span><span class="am-ln" data-n="67" data-link="2">  if (doc.meta.style === &#39;strict&#39; &amp;&amp; warnings.length) {</span><span class="am-ln" data-n="68" data-link="2">    raiseAll(errors); // the draft errors come first: they have to be fixed anyway</span><span class="am-ln" data-n="69">    throw new LintError(warnings);</span><span class="am-ln" data-n="70">  }</span><span class="am-ln" data-n="71" data-link="3" data-sn="4"></span></code></pre></details></figure></div><ol class="am-steps-list" aria-label="Steps"><li data-link="0"><span class="am-steps-item">Parse</span> <span class="am-steps-lines">Line 55</span> <span class="am-steps-text">the draft comes in; frontmatter and body split</span></li><li data-link="1"><span class="am-steps-item">Theme</span> <span class="am-steps-lines">Lines 56-61</span> <span class="am-steps-text">theme checks; auto resolves to a real theme here</span></li><li data-link="2"><span class="am-steps-item">Check</span> <span class="am-steps-lines">Lines 63-68</span> <span class="am-steps-text">the STE lint runs per language; strict fails on a warning</span></li><li data-link="3"><span class="am-steps-item">Page</span> <span class="am-steps-lines">Line 71</span> <span class="am-steps-text">path:line references get checked next</span></li></ol></div></div></details></section>
 <section class="am-subpanel" id="panel-D6" data-am-parent="D">
 <details class="am-fold am-fold--sub" open><summary class="am-panel-head am-panel-head--sub"><span class="am-panel-id">D6</span><h3>Tables and decisions</h3></summary>
 <div class="am-panel-body"><div class="am-md"><p>A table cell with <code>ok</code> / <code>no</code> / <code>warn</code> gets a badge; <code>{table sort filter}</code> adds sorting and a filter. This table indexes all sixteen components:</p>
@@ -2716,9 +2728,10 @@ function inline(s) {
     .replace(/&quot;(.+)&quot;$/, (_, t) => `&quot;<bdi dir="${dirOf(t)}">${t}</bdi>&quot;`);
 }
 
-// One line of the reply as HTML. `ref` is the entry the line came from (a comment or a remark); the sheet puts a Clear button on
-// the line that has one. The markup of the line itself does not change, so a test can read both forms.
-function replyLineHtml(line, ref = '') {
+// One line of the reply as HTML. `ref` names the entry the line came from (a comment or a remark): the line is then drawn as a
+// Jump button the sheet wires to the place on the page, and `label` is its accessible name. The markup of a plain line does not
+// change, so a test can read both forms.
+function replyLineHtml(line, ref = '', label = '') {
   const dir = dirOf(line);
   let m;
   if (!line.trim()) return '<div class="am-rv-gap"></div>';
@@ -2727,6 +2740,11 @@ function replyLineHtml(line, ref = '') {
     return `<div class="am-rv-q" dir="${dir}"><bdi>${m[1]}.</bdi> <bdi class="am-rv-tag">${escHtml(m[2])}</bdi> ${inline(m[3])}</div>`;
   }
   if ((m = line.match(/^ {3}([←→]) (.*)$/))) return `<div class="am-rv-a" dir="${dir}">${m[1]} ${inline(m[2])}</div>`;
+  // A comment or a remark is the line that names its entry, so it is the one a jump clicks; its inline Markdown is phrasing
+  // content, so the button wraps it without changing what the line says.
+  if ((m = line.match(/^- (.*)$/)) && ref) {
+    return `<button type="button" class="am-rv-c am-rv-jump" dir="${dir}" title="${escHtml(label)}" aria-label="${escHtml(label)}">${inline(m[1])}</button>`;
+  }
   if ((m = line.match(/^- (.*)$/))) return `<div class="am-rv-c" dir="${dir}">${inline(m[1])}</div>`;
   // A comment line is shown exactly as the reader typed it.
   if ((m = line.match(/^ {2}> ?(.*)$/))) return `<div class="am-rv-quote" dir="${dirOf(m[1])}">${escHtml(m[1]) || '&nbsp;'}</div>`;
@@ -2742,11 +2760,15 @@ function replyViewHtml(text) {
     .join('');
 }
 
-// The reply as lines (replyLines in src/runtime/reply-text.js) drawn in the sheet. A line that names a comment or a mark is wrapped
-// with a Clear button, so the reader can drop that one entry from the preview; `label` is the button's accessible name.
-function replyLinesHtml(lines, label) {
+// The reply as lines (replyLines in src/runtime/reply-text.js) drawn in the sheet. A line that names a comment or a mark is drawn
+// as a Jump button and wrapped with a Clear button, so the reader can go back to the place on the page or drop that one entry from
+// the preview; `ui.clearEntry` and `ui.jump` are the two buttons' accessible names. A bare string still reads as the Clear label, so
+// an older caller keeps working.
+function replyLinesHtml(lines, ui) {
+  const clear = typeof ui === 'string' ? ui : ui.clearEntry;
+  const jump = typeof ui === 'string' ? '' : ui.jump;
   return lines
-    .map(({ text, ref }) => (ref ? `<div class="am-rv-entry" data-ref="${escHtml(ref)}">${replyLineHtml(text)}<button type="button" class="am-rv-clear" title="${escHtml(label)}" aria-label="${escHtml(label)}">✕</button></div>` : replyLineHtml(text)))
+    .map(({ text, ref }) => (ref ? `<div class="am-rv-entry" data-ref="${escHtml(ref)}">${replyLineHtml(text, ref, jump)}<button type="button" class="am-rv-clear" title="${escHtml(clear)}" aria-label="${escHtml(clear)}">✕</button></div>` : replyLineHtml(text)))
     .join('');
 }
 
@@ -2811,6 +2833,8 @@ if (replyBtn) {
   const keyOf = (ask) => textOf(ask.querySelector('legend')) ?? ask.dataset.ask;
   const touched = new Set();
   const boxes = new Map();
+  // The opener that shows a board's comment box (the sheet's Jump button reaches for it from outside the loop).
+  const openers = new Map();
   // The bar is built below with the sheet; the handlers that change the counts only call this.
   let refreshBar = () => {};
   // The textarea a failed copy keeps selected, so the reader can still use the keyboard shortcut.
@@ -2908,7 +2932,8 @@ if (replyBtn) {
     // the box open under the folded head. A board that starts folded ({collapsed}) starts with its box closed too, the way a fold
     // takes an open box with it; a page that comes back into a stored fold closes it the same way, through the toggle below.
     const fold = panel.querySelector(':scope > details.am-fold');
-    if (box.value.trim() && fold?.open !== false) show(true);
+    // comments_open opens every box on load; a board that starts folded keeps its box closed, the way the fold takes it.
+    if (ui.commentsOpen || (box.value.trim() && fold?.open !== false)) show(true);
     // A fold takes the box with it. Opening the board does not bring the box back: the reader clicks the button again, whose filled
     // icon and accent color still say the note is there. The box is part of the board's height, so this listener registers before
     // fold.js runs (src/runtime/compose.js): its own toggle handler then plans the sheet and holds the reader's place from heights
@@ -2919,6 +2944,7 @@ if (replyBtn) {
     (panel.querySelector('.am-panel-head') ?? panel).append(btn);
     panel.append(wrap);
     boxes.set(id, box);
+    openers.set(id, () => show(true));
   }
 
   const sheet = document.createElement('dialog');
@@ -2936,6 +2962,7 @@ if (replyBtn) {
   copy.textContent = ui.copy;
   close.textContent = ui.close;
   document.body.append(sheet);
+  const shut = () => (sheet.close ? sheet.close() : sheet.removeAttribute('open'));
 
   const compose = () => {
     const decisions = asks.map((ask) => ({
@@ -2953,12 +2980,40 @@ if (replyBtn) {
   };
   const composeText = () => replyLinesText(compose());
 
+  // A Jump button in the preview takes the reader back to where the entry came from: the comment box it was written in, or the
+  // block or words the mark is on (remark.js finds those, and this script scrolls). The sheet closes first, because the page under a
+  // modal dialog is inert: nothing on it can be scrolled or focused until the dialog is gone. A target the page no longer has (a
+  // block `am patch` removed) leaves the sheet open, where the reader still is.
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // A ring for a moment, so the reader sees which block or box the reply line meant.
+  const land = (el) => {
+    el.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
+    el.classList.remove('am-land');
+    void el.offsetWidth; // a second jump to the same place restarts the ring
+    el.classList.add('am-land');
+    setTimeout(() => el.classList.remove('am-land'), 1600);
+  };
+
   // A Clear button in the preview drops one entry: a comment empties its panel box, a mark drops that one mark through
   // remark.js. Both then rebuild the reply, so the drawn sheet and the copied text stay the same text.
   view.addEventListener('click', (e) => {
-    const clear = e.target.closest?.('.am-rv-clear');
-    if (!clear) return;
-    const ref = clear.closest('.am-rv-entry')?.dataset.ref ?? '';
+    const hit = e.target.closest?.('.am-rv-clear, .am-rv-jump');
+    if (!hit) return;
+    const ref = hit.closest('.am-rv-entry')?.dataset.ref ?? '';
+    if (hit.classList.contains('am-rv-jump')) {
+      const box = ref.startsWith('c') ? boxes.get(ref.slice(1)) : null;
+      const marked = ref.startsWith('r') ? window.__amRemarkGoto?.(Number(ref.slice(1))) : null;
+      if (!box && !marked) return;
+      shut();
+      if (box) {
+        openers.get(ref.slice(1))?.();
+        land(box.closest('.am-comment') ?? box);
+        // The caret goes to the end of what the reader wrote, so typing continues the comment instead of starting a new one.
+        box.setSelectionRange(box.value.length, box.value.length);
+        box.focus({ preventScroll: true }); // the box was just scrolled to; the caret must not move the page again
+      } else land(marked);
+      return;
+    }
     if (ref.startsWith('c')) {
       const box = boxes.get(ref.slice(1));
       if (box) {
@@ -3016,7 +3071,7 @@ if (replyBtn) {
   const render = (fresh = false) => {
     const lines = compose();
     const scrolled = view.scrollTop;
-    if (lines) view.innerHTML = replyLinesHtml(lines, ui.clearEntry);
+    if (lines) view.innerHTML = replyLinesHtml(lines, ui);
     else view.textContent = ui.empty;
     // A sheet the reader just opened starts at the top; a sheet a Clear button redrew stays where they were reading.
     view.scrollTop = fresh ? 0 : scrolled;
@@ -3035,7 +3090,7 @@ if (replyBtn) {
     }
   };
   replyBtn.addEventListener('click', open);
-  close.addEventListener('click', () => (sheet.close ? sheet.close() : sheet.removeAttribute('open')));
+  close.addEventListener('click', shut);
   // A failed copy leaves the text selected for Cmd/Ctrl+C; closing the sheet drops that textarea.
   sheet.addEventListener('close', () => { stuck?.remove(); stuck = null; });
   copy.addEventListener('click', () => copyText(text.value, copy));
@@ -4035,6 +4090,17 @@ function occurrenceKeys(bases) {
       else unpaint(el);
     }
     return true;
+  };
+  // The reply sheet's preview jumps to the entry by the place it holds in __amRemarkData, the same list, so the same index names
+  // the same mark. It returns the element the entry is on — the marked block, or the first painted part of the marked words — and
+  // nothing when that is gone from the page (a block `am patch` removed, words no longer wrappable). Scroll and focus belong to
+  // reply.js, the way they do for the comment boxes it owns; this stays a lookup.
+  window.__amRemarkGoto = (index) => {
+    const entry = live()[index];
+    if (!entry) return null;
+    if (!entry.annot) return indexByKey().get(entry.mark) ?? null;
+    for (const el of document.querySelectorAll('[data-am-annot]')) if (el.dataset.amAnnot === entry.annot) return el;
+    return null;
   };
 })();
 })();

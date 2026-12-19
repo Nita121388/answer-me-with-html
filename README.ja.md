@@ -8,7 +8,6 @@
   <b>超高速&nbsp;&nbsp;|&nbsp;&nbsp;ASD-STE100&nbsp;&nbsp;|&nbsp;&nbsp;解説動画&nbsp;&nbsp;|&nbsp;&nbsp;1 ファイル・オフライン</b>
 </p>
 
-<h1 align="center">Answer me with HTML</h1>
 <!-- <p align="center">
   <img src="docs/images/text-vs-page.png" alt="同じ TCP の質問に、プレーンテキストとこのスキルで答えたもの。左はターミナルのテキストの壁、右は図の入った読みやすい 1 ページ" width="100%">
 </p> -->
@@ -230,6 +229,8 @@ SYN_RCVD -> *ESTABLISHED: get ACK
 </p>
 
 ## 機能
+
+全機能を 1 ページで：[docs/intro/intro.en.md](docs/intro/intro.en.md) は、すべてのコンポーネントを実例で示す下書きです。`am render` で描画するか、`docs/intro/intro.en.html` を直接開いてください。
 
 - **コードによるレイアウト：** パネルの配置と図の座標は、推測ではなく計算されます。ラベルが切れることも、グリッドに隙間ができることもありません。
 - **自分の間違いを直す：** 下書きにエラーがあると、CLI は行番号、コンポーネント、正しい例を返します。エージェントは 1 回で修正できます。

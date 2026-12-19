@@ -3,11 +3,11 @@ import { hasRtl } from '../bidi.js';
 
 // `hints.span` is the span the author wrote; it becomes data-span for the layout script. The inline grid styles come from `panel.attrs`
 // (which may include spans added by the server) and are only the fallback without JavaScript. `rows` is not a hint for the layout
-// script: it only shapes the plain grid.
+// script: it only shapes the plain grid. `attrs` is more attributes for the <section> (the explorer template's data-level).
 // A fold is a native <details>: the panel opens and closes with no script, works from the keyboard alone, and prints open.
 // `folds` is the page-level setting (`folds: true` in the frontmatter); a panel opts out with {collapse=false}.
 // The comment button (added by src/runtime/reply.js) hangs on the <section>, outside the details, so a click on it never folds.
-export function panelHtml(panel, { cols = 3, grid = true, hints = {}, folds = false, drag = false, moveLabel = 'Move panel' } = {}) {
+export function panelHtml(panel, { cols = 3, grid = true, hints = {}, folds = false, drag = false, moveLabel = 'Move panel', attrs: extra = '' } = {}) {
   const { attrs } = panel;
   const span = Math.min(Number(attrs.span) || 1, cols);
   const rows = Number(attrs.rows) || 1;
@@ -39,7 +39,7 @@ ${body}</details>
     : `${attrs.bare ? '' : `<header class="am-panel-head">${head}</header>
 `}${body}
 `;
-  return `<section class="am-panel${cls}" id="panel-${esc(panel.id)}"${style}${data}>
+  return `<section class="am-panel${cls}" id="panel-${esc(panel.id)}"${style}${data}${extra}>
 ${inner}</section>`;
 }
 
