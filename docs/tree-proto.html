@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tree 组件渲染优化原型 · answer-me-with-html</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+    --bg: #f6f6f3; --paper: #ffffff; --ink: #16181d; --ink2: #4b5260; --ink3: #8b929e;
+    --line: #1d2026; --line2: #d6dae1; --hair: #e3e6ea;
+    --accent: #1d5fbf; --accent-bg: #e4ecf8;
+    --ok: #2e7d32; --ok-bg: #e8f5e9;
+    --warn: #a8620a; --warn-bg: #fdf3e2;
+    --radius: 3px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1524; --paper: #0d1c31; --ink: #e6edf7; --ink2: #a9b8cc; --ink3: #6b7f99;
+      --line: #c9d6e8; --line2: #23385a; --hair: #1c304d;
+      --accent: #6ea8ff; --accent-bg: #16305a;
+      --ok: #7bd88f; --ok-bg: #14301c;
+      --warn: #f0b14a; --warn-bg: #3a2a10;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font-sans);
+    -webkit-font-smoothing: antialiased; padding: 40px 24px 80px;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  .eyebrow { font: 12px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); }
+  h1 { font-size: 30px; line-height: 1.2; margin: 10px 0 8px; letter-spacing: -0.01em; }
+  .sub { color: var(--ink2); font-size: 15px; margin: 0 0 14px; max-width: 62ch; }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
+  .chip {
+    font: 12px/1 var(--font-mono); color: var(--ink2); border: 1px solid var(--line2);
+    background: var(--paper); padding: 6px 9px; border-radius: var(--radius);
+  }
+  h2 { font-size: 19px; margin: 0 0 6px; letter-spacing: -0.005em; }
+  h3 { font-size: 14px; margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  section { margin: 34px 0 0; }
+  .card {
+    background: var(--paper); border: 1px solid var(--line2); border-radius: 4px;
+    padding: 22px 24px; margin-bottom: 18px;
+  }
+  .card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .id { font: 12px/1 var(--font-mono); color: var(--ink3); }
+  .badge { font: 11px/1 var(--font-sans); padding: 4px 7px; border-radius: 2px; letter-spacing: .02em; }
+  .badge.rec { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+  .badge.opt { background: var(--warn-bg); color: var(--warn); }
+  .badge.base { background: var(--line2); color: var(--ink2); }
+  .why { color: var(--ink2); font-size: 13.5px; margin: 2px 0 14px; }
+  .demo {
+    border: 1px solid var(--hair); background: var(--bg); padding: 18px 20px;
+    border-radius: 3px; overflow-x: auto;
+  }
+  .metrics { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font: 12px/1 var(--font-mono); color: var(--ink3); }
+  .metrics b { color: var(--ink); font-weight: 600; }
+  .note { font-size: 12.5px; color: var(--ink3); margin-top: 10px; }
+
+  /* toolbar */
+  .toolbar {
+    position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; align-items: center;
+    padding: 10px 0; margin: 0 0 6px; background: var(--bg);
+    border-bottom: 1px solid var(--line2);
+  }
+  .toolbar button {
+    font: 13px/1 var(--font-sans); color: var(--ink2); background: var(--paper);
+    border: 1px solid var(--line2); border-radius: 3px; padding: 7px 12px; cursor: pointer;
+  }
+  .toolbar button:hover { color: var(--ink); border-color: var(--ink3); }
+  .toolbar button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .toolbar .hint { margin-inline-start: auto; font: 12px/1 var(--font-mono); color: var(--ink3); }
+
+  body[data-view="v0"] .variant:not([data-v="v0"]),
+  body[data-view="v1"] .variant:not([data-v="v1"]),
+  body[data-view="v2"] .variant:not([data-v="v2"]),
+  body[data-view="v3"] .variant:not([data-v="v3"]) { display: none; }
+
+  /* ── V0 现状复刻 ───────────────────────────── */
+  .v0 { font-size: 14px; }
+  .v0-root { display: flex; justify-content: center; position: relative; padding-bottom: 18px; }
+  .v0-root::after { content: ""; position: absolute; bottom: 0; left: 50%; height: 18px; border-left: 1.5px solid var(--line); }
+  .v0-box {
+    border: 1.5px solid var(--line); background: var(--accent-bg); padding: 8px 28px;
+    text-align: center; border-radius: var(--radius); font-weight: 600; font-size: 17px;
+  }
+  .v0-box small { display: block; font-weight: 400; font-size: 11.5px; color: var(--ink2); }
+  .v0 ul { list-style: none; margin: 0; padding: 0; }
+  .v0 ul ul { margin-inline-start: 16px; }
+  .v0 li { position: relative; padding: 3px 0 3px 18px; }
+  .v0 li::before { content: ""; position: absolute; left: 0; top: .95em; width: 12px; border-top: 1px solid var(--ink3); }
+  .v0 li::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--ink3); }
+  .v0 li:last-child::after { bottom: auto; height: .95em; }
+  .v0-name { font: 13px var(--font-mono); }
+  .v0-sub { display: block; font-size: 11.5px; color: var(--ink2); }
+
+  /* ── V1 单行密排（推荐） ───────────────────── */
+  .v1 { font-size: 14px; }
+  .v1-path { font: 600 15px var(--font-mono); padding: 0 0 8px; }
+  .v1-path .sub { font: 12px var(--font-sans); color: var(--ink3); margin-inline-start: 8px; }
+  .v1 ul { list-style: none; margin: 0; padding: 0; }
+  .v1 ul ul { margin-inline-start: 16px; }
+  .v1 li { position: relative; padding: 1px 0 1px 16px; line-height: 1.75; }
+  .v1 li::before { content: ""; position: absolute; left: 0; top: .9em; width: 10px; border-top: 1px solid var(--line2); }
+  .v1 li::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--line2); }
+  .v1 li:last-child::after { bottom: auto; height: .9em; }
+  .v1-name { font: 13px var(--font-mono); }
+  .v1-sub { font-size: 12px; color: var(--ink3); margin-inline-start: 8px; }
+
+  /* ── V2 两栏对齐 ───────────────────────────── */
+  .v2 { font-size: 13px; }
+  .v2-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(9em, 34%);
+    align-items: baseline; column-gap: 18px; padding: 3px 0; line-height: 1.6;
+  }
+  .v2-row.root { padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--hair); }
+  .v2-name {
+    font: 13px var(--font-mono); position: relative;
+    padding-inline-start: calc(10px + var(--d) * 16px);
+  }
+  .v2-row.root .v2-name { font-weight: 600; font-size: 14px; padding-inline-start: 0; }
+  .v2-name .tick { color: var(--ink3); }
+  .v2-note { font-size: 12px; color: var(--ink3); }
+
+  /* ── V3 文件浏览器 ─────────────────────────── */
+  .v3 { font-size: 13px; }
+  .v3-row {
+    position: relative; line-height: 1.7; padding: 2px 0;
+    padding-inline-start: calc(10px + var(--d) * 16px);
+  }
+  .v3-row.guide::before {
+    content: ""; position: absolute; top: 0; bottom: 0;
+    inset-inline-start: calc(10px + var(--d) * 16px - 9px);
+    border-inline-start: 1px solid var(--hair);
+  }
+  .v3-name { font: 13px var(--font-mono); }
+  .v3-sub { font-size: 12px; color: var(--ink3); margin-inline-start: 8px; }
+  .ico {
+    display: inline-block; width: 10px; height: 8px; margin-inline-end: 7px;
+    border: 1px solid var(--ink3); border-radius: 1px; vertical-align: 1px; position: relative;
+  }
+  .ico::before {
+    content: ""; position: absolute; top: -3px; inset-inline-start: -1px;
+    width: 4px; height: 2px; border: 1px solid var(--ink3); border-bottom: 0; border-radius: 1px 1px 0 0;
+  }
+
+  /* code blocks */
+  pre {
+    margin: 0 0 14px; padding: 14px 16px; overflow-x: auto;
+    background: var(--paper); border: 1px solid var(--line2); border-radius: 3px;
+    font: 12.5px/1.6 var(--font-mono); color: var(--ink2);
+  }
+  code { font-family: var(--font-mono); font-size: .95em; }
+  .diff-add { color: var(--ok); }
+  .diff-del { color: #c62828; }
+  .diff-file { color: var(--ink3); }
+  ul.plain { margin: 0 0 14px; padding-inline-start: 20px; color: var(--ink2); font-size: 13.5px; }
+  ul.plain li { margin-bottom: 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 6px 0 16px; }
+  th, td { text-align: start; padding: 9px 12px; border-bottom: 1px solid var(--line2); vertical-align: top; }
+  th { font-size: 12px; letter-spacing: .04em; color: var(--ink3); font-weight: 600; }
+  td b { font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 600; }
+  .no { color: #c62828; }
+  .warn { color: var(--warn); }
+  .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line2); font-size: 12.5px; color: var(--ink3); }
+</style>
+</head>
+<body data-view="all">
+<div class="wrap">
+
+  <div class="eyebrow">answer-me-with-html · tree 组件</div>
+  <h1>tree 输出优化原型</h1>
+  <p class="sub">同一棵目录树，四种渲染。问题不在数据，在排版：备注块级换行把每个节点撑成两行，根节点又是居中大卡片。下面四版全部用真实目录数据渲染，可切换对比。</p>
+  <div class="meta">
+    <span class="chip">2026-11-27</span>
+    <span class="chip">docs/tree-proto.html</span>
+    <span class="chip">数据：auto-test-lab 19 个节点</span>
+    <span class="chip">改动范围：base.css + tree.js</span>
+  </div>
+
+  <div class="toolbar" role="toolbar" aria-label="渲染版本">
+    <button data-go="all" aria-pressed="true">全部对比</button>
+    <button data-go="v0" aria-pressed="false">V0 现状</button>
+    <button data-go="v1" aria-pressed="false">V1 单行密排</button>
+    <button data-go="v2" aria-pressed="false">V2 两栏对齐</button>
+    <button data-go="v3" aria-pressed="false">V3 文件浏览器</button>
+    <span class="hint">推荐 V1</span>
+  </div>
+
+  <section id="variants"></section>
+
+  <section>
+    <h2>对比</h2>
+    <table>
+      <thead><tr><th>版本</th><th>每节点行数</th><th>19 节点总高</th><th>连接线</th><th>备注位置</th><th>适用</th></tr></thead>
+      <tbody id="cmp-body"></tbody>
+    </table>
+    <p class="note">总高为原型页实测值（同一字体环境），只用于比较相对差异。现状 ≈ 2 倍高度，主要来自备注换行。</p>
+  </section>
+
+  <section>
+    <h2>改动清单</h2>
+
+    <h3>1 · 备注从块级改行内（最小改动，解决“散”）</h3>
+<pre><span class="diff-file">src/themes/base.css</span>
+<span class="diff-del">- .am-tree-sub { display: block; font-size: var(--am-fs-fine); color: var(--ink-2); }</span>
+<span class="diff-add">+ .am-tree-sub { display: inline; margin-inline-start: 8px; font-size: var(--am-fs-fine); color: var(--ink-2); }</span>
+<span class="diff-add">+ .am-tree--dense .am-tree-list li { padding-block: 1px; }</span>
+<span class="diff-add">+ .am-tree--dense .am-tree-list li::before,</span>
+<span class="diff-add">+ .am-tree--dense .am-tree-list li::after { border-color: var(--line-2); }</span>
+</pre>
+
+    <h3>2 · 路径根不再画成大卡片</h3>
+<pre><span class="diff-file">src/components/tree.js（treeHtml）</span>
+  const pathRoot = /[\/\\]\s*$/.test(root.label.trim());
+<span class="diff-add">+ if (pathRoot &amp;&amp; !listMode) return pathHtml(root, ui, fold);  // 路径头 + 密排列表</span>
+  if (!listMode &amp;&amp; n &gt;= 2 &amp;&amp; n &lt;= 4) return orgHtml(root, ui);
+</pre>
+<pre><span class="diff-file">src/themes/base.css</span>
+<span class="diff-add">+ .am-tree-path { font: 600 var(--am-fs-text)/1.4 var(--font-mono); padding: 0 0 8px; }</span>
+<span class="diff-add">+ .am-tree-path .am-tree-sub { font-family: var(--font-sans); color: var(--ink-3); }</span>
+</pre>
+
+    <h3>3 · 新增 tree align（两栏对齐，可选）</h3>
+<pre><span class="diff-file">src/components/tree.js</span>
+<span class="diff-add">+ // ```tree align → 每行两栏：名称 | 备注，备注列统一起点</span>
+<span class="diff-add">+ const align = /\balign\b/.test(args);</span>
+</pre>
+<pre><span class="diff-file">src/themes/base.css</span>
+<span class="diff-add">+ .am-tree--align .am-tree-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(9em,34%); column-gap: 18px; }</span>
+<span class="diff-add">+ .am-tree--align .am-tree-sub { margin-inline-start: 0; text-align: start; }</span>
+</pre>
+
+    <h3>验证与风险</h3>
+    <ul class="plain">
+      <li><b>快照</b>：改默认渲染必然改变页面字节，跑 <code>npm run snapshot</code> 后逐页确认差异，只接受 tree 相关变化。</li>
+      <li><b>折叠</b>：<code>fold</code> 的备注本来就在折叠行上，改行内后位置不变；<code>src/runtime/tree-fold.js</code> 不用动。</li>
+      <li><b>RTL</b>：全部用逻辑属性（<code>margin-inline-start</code>、<code>padding-inline-start</code>），阿拉伯语不受影响。</li>
+      <li><b>主题</b>：<code>THEME_SELECTORS</code> 不增不改，主题文件无需更新；组织图分支（2 到 4 个子节点）保持原样。</li>
+      <li><b>打印与视频</b>：只用 CSS 与节点分支，打印、视频逐行展开逻辑不变。</li>
+      <li><b>测试</b>：补 <code>test/components/tree.test.js</code> 用例，覆盖路径根、<code>list</code>、<code>align</code>、<code>fold</code>、变化标记五种输入。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>怎么试</h2>
+<pre>cd E:/primary/projects/answer-me-with-html
+start docs/tree-proto.html          # 看原型
+# 改完 src/ 后
+npm run build &amp;&amp; npm test           # 重建 am.mjs 并跑测试
+npm run snapshot                    # 逐页对比字节变化</pre>
+  </section>
+
+  <div class="footer">
+    原型只用内联 CSS 与少量 JS 证明排版方向，不代表最终实现；实际改动落在 src/components/tree.js 与 src/themes/base.css。
+  </div>
+</div>
+
+<script>
+  const tree = {
+    label: 'auto-test-lab/', note: '项目仓根', children: [
+      { label: '.engine/', note: '引擎：内嵌、通用', children: [
+        { label: 'bin/engine.mjs', note: '唯一入口' },
+        { label: 'src/', note: 'paths · flow · check · run', children: [
+          { label: 'paths.mjs', note: '路径常量唯一来源' }
+        ]},
+        { label: 'tests/', note: '引擎自测' }
+      ]},
+      { label: 'docs/', note: '入口文档', children: [
+        { label: 'MISSION.md', note: '目标与里程碑' },
+        { label: 'PRINCIPLES.md', note: '规矩与硬上限' }
+      ]},
+      { label: 'work/', note: '当前工作与资产', children: [
+        { label: 'backlog/', note: '任务卡' },
+        { label: 'cases/', note: '用例与数据' },
+        { label: 'scripts/', note: '脚本与 README' }
+      ]},
+      { label: 'knowledge/', note: '经验与打法', children: [
+        { label: 'experiences/', note: '筛选后的纠正' },
+        { label: 'playbooks/', note: '已晋升打法' }
+      ]},
+      { label: 'out/', note: '生成物：reports/' },
+      { label: 'AGENTS.md', note: '会话规则，留根' },
+      { label: 'PROGRESS.md', note: '进度快照，留根' }
+    ]
+  };
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const isDir = (n) => /\/$/.test(n.label);
+
+  // V0：复刻当前 am 渲染（根盒子居中 + 备注块级换行 + 双臂连线）
+  function v0(node, isRoot) {
+    if (isRoot) {
+      return `<div class="v0">
+        <div class="v0-root"><span class="v0-box">${esc(node.label)}<small>${esc(node.note || '')}</small></span></div>
+        <ul>${node.children.map((c) => v0(c, false)).join('')}</ul>
+      </div>`;
+    }
+    const kids = node.children && node.children.length ? `<ul>${node.children.map((c) => v0(c, false)).join('')}</ul>` : '';
+    return `<li><span class="v0-name">${esc(node.label)}</span><span class="v0-sub">${esc(node.note || '')}</span>${kids}</li>`;
+  }
+
+  // V1：路径头 + 单行密排（备注行内）
+  function v1(node) {
+    const walk = (n) => {
+      const kids = n.children && n.children.length ? `<ul>${n.children.map(walk).join('')}</ul>` : '';
+      return `<li><span class="v1-name">${esc(n.label)}</span><span class="v1-sub">${esc(n.note || '')}</span>${kids}</li>`;
+    };
+    return `<div class="v1">
+      <div class="v1-path">${esc(node.label)}<span class="sub">${esc(node.note || '')}</span></div>
+      <ul>${node.children.map(walk).join('')}</ul>
+    </div>`;
+  }
+
+  // V2：两栏对齐
+  function v2(node) {
+    const rows = [];
+    const walk = (n, d, isRoot) => {
+      rows.push(`<div class="v2-row${isRoot ? ' root' : ''}" style="--d:${d}">
+        <span class="v2-name">${isRoot ? '' : '<span class="tick">·</span> '}${esc(n.label)}</span>
+        <span class="v2-note">${esc(n.note || '')}</span>
+      </div>`);
+      (n.children || []).forEach((c) => walk(c, d + 1, false));
+    };
+    walk(node, 0, true);
+    return `<div class="v2">${rows.join('')}</div>`;
+  }
+
+  // V3：文件浏览器（层级导轨，无双臂）
+  function v3(node) {
+    const rows = [];
+    const walk = (n, d, isRoot) => {
+      rows.push(`<div class="v3-row${d > 0 ? ' guide' : ''}" style="--d:${d}">
+        ${isDir(n) ? '<span class="ico"></span>' : ''}<span class="v3-name">${esc(n.label)}</span>${
+          n.note ? `<span class="v3-sub">${esc(n.note)}</span>` : ''
+        }
+      </div>`);
+      (n.children || []).forEach((c) => walk(c, d + 1, false));
+    };
+    walk(node, 0, true);
+    return `<div class="v3">${rows.join('')}</div>`;
+  }
+
+  const variants = [
+    {
+      id: 'v0', title: 'V0 现状复刻', tag: '基线', tagClass: 'base',
+      why: '根节点居中大卡片；每个备注块级换行，节点从 1 行变 2 行；每行双臂连线。19 个节点 ≈ 40 行，这就是“散碎”的来源。',
+      html: v0(tree, true)
+    },
+    {
+      id: 'v1', title: 'V1 单行密排', tag: '推荐', tagClass: 'rec',
+      why: '备注改行内、间距收紧、连线改浅色细线；路径根改成路径头。最小改动（两处 CSS + 一个分支），高度约减半，信息不丢。',
+      html: v1(tree)
+    },
+    {
+      id: 'v2', title: 'V2 两栏对齐', tag: '可选 tree align', tagClass: 'opt',
+      why: '名称一栏、备注一栏，所有备注从同一列起排，像清单；适合备注都是短词的数据。树形靠缩进表达，不画连线。',
+      html: v2(tree)
+    },
+    {
+      id: 'v3', title: 'V3 文件浏览器', tag: '可选 tree tree', tagClass: 'opt',
+      why: '层级竖线 + 文件夹图标，最像资源管理器与代码仓；不画每行肘形线，行高更稳，长目录也不乱。',
+      html: v3(tree)
+    }
+  ];
+
+  const host = document.getElementById('variants');
+  host.innerHTML = variants.map((v) => `
+    <article class="card variant" data-v="${v.id}">
+      <div class="card-head"><span class="id">${v.id.toUpperCase()}</span><h2>${v.title}</h2>
+        <span class="badge ${v.tagClass}">${v.tag}</span></div>
+      <p class="why">${v.why}</p>
+      <div class="demo" data-demo>${v.html}</div>
+      <div class="metrics"><span>节点 <b>19</b></span><span>渲染行 <b data-rows="${v.id}">–</b></span><span>总高 <b data-h="${v.id}">–</b></span></div>
+    </article>`).join('');
+
+  const countNodes = (n) => 1 + (n.children || []).reduce((a, c) => a + countNodes(c), 0);
+  const total = countNodes(tree);
+
+  requestAnimationFrame(() => {
+    const body = document.getElementById('cmp-body');
+    const rows = [];
+    variants.forEach((v) => {
+      const demo = document.querySelector(`[data-v="${v.id}"] [data-demo]`);
+      const h = demo ? demo.getBoundingClientRect().height : 0;
+      const lineH = v.id === 'v1' ? 1 : v.id === 'v0' ? 2 : 1;
+      document.querySelector(`[data-h="${v.id}"]`).textContent = Math.round(h) + 'px';
+      document.querySelector(`[data-rows="${v.id}"]`).textContent = v.id === 'v0' ? total * 2 + 2 : total;
+      rows.push(`<tr>
+        <td><b>${v.id.toUpperCase()}</b> ${v.title.replace(/^V\d /, '')}</td>
+        <td>${v.id === 'v0' ? '约 2 行（备注换行）' : '1 行'}</td>
+        <td>${Math.round(h)}px</td>
+        <td>${v.id === 'v0' ? '<span class="warn">双臂，逐行</span>' : v.id === 'v1' ? '浅色细线' : v.id === 'v2' ? '<span class="ok">无</span>' : '层级竖线'}</td>
+        <td>${v.id === 'v0' ? '名称下换行' : v.id === 'v2' ? '统一右栏' : '名称后行内'}</td>
+        <td>${v.id === 'v0' ? '基线' : v.id === 'v1' ? '<span class="ok">默认，推荐</span>' : v.id === 'v2' ? '短词备注' : '代码目录'}</td>
+      </tr>`);
+    });
+    body.innerHTML = rows.join('');
+  });
+
+  document.querySelector('.toolbar').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-go]');
+    if (!btn) return;
+    document.body.dataset.view = btn.dataset.go;
+    document.querySelectorAll('.toolbar button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    if (btn.dataset.go !== 'all') host.querySelector(`[data-v="${btn.dataset.go}"]`)?.scrollIntoView({ block: 'nearest' });
+  });
+</script>
+</body>
+</html>
